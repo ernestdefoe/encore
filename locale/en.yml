@@ -105,6 +105,8 @@ ernestdefoe-almanac:
     author_cannot_start_in_tags: "{name} doesn't have permission to start discussions in: {tags}"
     author_only: "This schedule posts as {name}, so only {name} or an admin can change its title, first post or tags."
     needs_tag: Choose at least one tag.
+    cannot_sticky: "Posted, but not made sticky: {name} doesn't have permission to sticky discussions here."
+    cannot_lock: "Posted, but not locked: {name} doesn't have permission to lock discussions here."
     tag_missing: One of the chosen tags no longer exists.
     already_posted: This was just posted. Wait a minute before posting it again.
     interrupted: The run was cut off before the discussion was started.

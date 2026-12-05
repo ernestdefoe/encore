@@ -21,6 +21,9 @@ class Runner
     /** A pending claim older than this was cut off (a deploy, a crash) and is settled, never retried. */
     private const STALE_MINUTES = 10;
 
+    /** The run log keeps a year; each schedule's last post stays on the schedule itself. */
+    private const KEEP_DAYS = 365;
+
     /** How many schedules one tick posts; the rest wait a minute. */
     private const BATCH = 25;
 
@@ -37,6 +40,7 @@ class Runner
     {
         $now ??= Carbon::now();
         $this->settleInterrupted($now);
+        Run::query()->where('created_at', '<', $now->copy()->subDays(self::KEEP_DAYS))->delete();
 
         $due = Schedule::query()
             ->where('is_paused', false)
@@ -99,10 +103,10 @@ class Runner
                 $run->status = Run::POSTED;
                 $run->discussion_id = (int) $discussion->id;
                 if ($schedule !== null && $schedule->last_discussion_id !== (int) $discussion->id) {
-                    $schedule->run_count++;
-                    $schedule->last_run_at = $discussion->created_at;
-                    $schedule->last_discussion_id = (int) $discussion->id;
-                    $schedule->save();
+                    Schedule::query()->whereKey($schedule->id)->increment('run_count', 1, [
+                        'last_run_at' => $discussion->created_at,
+                        'last_discussion_id' => $discussion->id,
+                    ]);
                 }
             } else {
                 $run->status = Run::FAILED;

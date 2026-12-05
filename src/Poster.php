@@ -6,17 +6,20 @@ namespace ErnestDefoe\Almanac;
 
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
+use ErnestDefoe\Almanac\Event\Posted;
+use ErnestDefoe\Almanac\Tags\TagRules;
 use Flarum\Api\JsonApi;
 use Flarum\Api\Resource\DiscussionResource;
 use Flarum\Discussion\Discussion;
-use Flarum\Extension\ExtensionManager;
 use Flarum\Foundation\ValidationException;
 use Flarum\User\User;
 use Illuminate\Contracts\Container\Container;
+use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Laminas\Diactoros\ServerRequest;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Tobyz\JsonApiServer\Exception\UnprocessableEntityException;
 
 /**
  * Posts one slot of a schedule.
@@ -35,7 +38,8 @@ class Poster
         private readonly Container $container,
         private readonly Authors $authors,
         private readonly Template $template,
-        private readonly ExtensionManager $extensions,
+        private readonly TagRules $tags,
+        private readonly Dispatcher $events,
         private readonly TranslatorInterface $translator,
         private readonly LoggerInterface $log,
     ) {
@@ -45,15 +49,33 @@ class Poster
     public function post(Schedule $schedule, CarbonInterface $slot, int $missed = 0, bool $manual = false): ?Run
     {
         $count = $schedule->run_count + 1;
-        $title = $this->title($schedule, $slot, $count);
-        $key = ($manual ? 'manual ' : '').$slot->copy()->utc()->format('Y-m-d H:i');
+        $run = $this->claim($schedule, $slot, $missed, $manual, $this->title($schedule, $slot, $count));
+        if ($run === null) {
+            return null;
+        }
 
+        try {
+            $discussion = $this->start($schedule, $run->title, $this->template->render($schedule->body, $schedule, $slot, $count));
+        } catch (\Throwable $e) {
+            return $this->failed($schedule, $run, $this->describe($e));
+        }
+
+        return $this->posted($schedule, $run, $discussion);
+    }
+
+    public function title(Schedule $schedule, CarbonInterface $slot, int $count): string
+    {
+        return mb_substr(trim($this->template->render($schedule->title, $schedule, $slot, $count)), 0, 200);
+    }
+
+    private function claim(Schedule $schedule, CarbonInterface $slot, int $missed, bool $manual, string $title): ?Run
+    {
         $run = new Run();
         $run->schedule_id = $schedule->id;
-        $run->slot_key = $key;
+        $run->slot_key = ($manual ? 'manual ' : '').$slot->copy()->utc()->format('Y-m-d H:i');
         $run->slot_at = $slot->copy()->utc();
-        $run->status = Run::PENDING;
         $run->title = $title;
+        $run->status = Run::PENDING;
         $run->missed = $missed;
         $run->created_at = Carbon::now();
 
@@ -65,39 +87,43 @@ class Poster
             return null;
         }
 
-        try {
-            $discussion = $this->start($schedule, $title, $this->template->render($schedule->body, $schedule, $slot, $count));
-        } catch (\Throwable $e) {
-            $message = $this->describe($e);
-            $run->status = Run::FAILED;
-            $run->message = mb_substr($message, 0, 500);
-            $run->save();
+        return $run;
+    }
 
-            $schedule->last_error = mb_substr($message, 0, 500);
-            $schedule->save();
-            $this->log->warning('[almanac] schedule '.$schedule->id.' slot '.$key.' not posted: '.$message);
-
-            return $run;
-        }
-
-        $this->tidyPrevious($schedule);
-
-        $run->status = Run::POSTED;
-        $run->discussion_id = (int) $discussion->id;
+    private function failed(Schedule $schedule, Run $run, string $message): Run
+    {
+        $run->status = Run::FAILED;
+        $run->message = mb_substr($message, 0, 500);
         $run->save();
 
-        $schedule->run_count = $count;
-        $schedule->last_run_at = Carbon::now();
-        $schedule->last_discussion_id = (int) $discussion->id;
-        $schedule->last_error = null;
+        $schedule->last_error = $run->message;
         $schedule->save();
+        $this->log->warning('[almanac] schedule '.$schedule->id.' slot '.$run->slot_key.' not posted: '.$message);
 
         return $run;
     }
 
-    public function title(Schedule $schedule, CarbonInterface $slot, int $count): string
+    private function posted(Schedule $schedule, Run $run, Discussion $discussion): Run
     {
-        return mb_substr(trim($this->template->render($schedule->title, $schedule, $slot, $count)), 0, 200);
+        // Sticky and lock, from the integrations listening while their extensions are enabled.
+        $moderator = $schedule->user_id !== null ? User::query()->find($schedule->user_id) : null;
+        $event = new Posted($schedule, $discussion, $schedule->last_discussion_id, $moderator ?? $discussion->user ?? new User());
+        $this->events->dispatch($event);
+
+        $run->status = Run::POSTED;
+        $run->discussion_id = (int) $discussion->id;
+        $run->message = $event->notes === [] ? null : mb_substr(implode(' ', $event->notes), 0, 500);
+        $run->save();
+
+        // Atomic: Post now and the scheduler may finish at once.
+        Schedule::query()->whereKey($schedule->id)->increment('run_count', 1, [
+            'last_run_at' => Carbon::now(),
+            'last_discussion_id' => $discussion->id,
+            'last_error' => null,
+        ]);
+        $schedule->refresh();
+
+        return $run;
     }
 
     private function start(Schedule $schedule, string $title, string $content): Discussion
@@ -117,8 +143,8 @@ class Poster
         }
 
         $data = ['type' => 'discussions', 'attributes' => ['title' => $title, 'content' => $content]];
-        if ($tagIds !== [] && $this->extensions->isEnabled('flarum-tags')) {
-            $data['relationships'] = ['tags' => ['data' => array_map(fn (int $id): array => ['type' => 'tags', 'id' => (string) $id], $tagIds)]];
+        if (($tags = $this->tags->relationship($tagIds)) !== null) {
+            $data['relationships'] = ['tags' => $tags];
         }
 
         // A fresh request: process() merges the base request's body into ours, and the request
@@ -132,41 +158,7 @@ class Poster
             throw new \RuntimeException('The discussion endpoint returned no discussion.');
         }
 
-        // Quietly, as part of the post: no "stickied the discussion" event post under it.
-        $changed = false;
-        if ($schedule->sticky && $this->extensions->isEnabled('flarum-sticky')) {
-            $discussion->setAttribute('is_sticky', true);
-            $changed = true;
-        }
-        if ($schedule->locked && $this->extensions->isEnabled('flarum-lock')) {
-            $discussion->setAttribute('is_locked', true);
-            $changed = true;
-        }
-        if ($changed) {
-            $discussion->save();
-        }
-
         return $discussion;
-    }
-
-    /** Unsticky and/or lock the discussion the schedule posted last time. */
-    private function tidyPrevious(Schedule $schedule): void
-    {
-        if ($schedule->last_discussion_id === null) {
-            return;
-        }
-
-        $attributes = [];
-        if ($schedule->unsticky_previous && $this->extensions->isEnabled('flarum-sticky')) {
-            $attributes['is_sticky'] = false;
-        }
-        if ($schedule->lock_previous && $this->extensions->isEnabled('flarum-lock')) {
-            $attributes['is_locked'] = true;
-        }
-
-        if ($attributes !== []) {
-            Discussion::query()->whereKey($schedule->last_discussion_id)->update($attributes);
-        }
     }
 
     private function describe(\Throwable $e): string
@@ -175,7 +167,7 @@ class Poster
             return implode(' ', array_map('strval', array_merge(array_values($e->getAttributes()), array_values($e->getRelationships()))));
         }
 
-        if ($e instanceof \Tobyz\JsonApiServer\Exception\UnprocessableEntityException) {
+        if ($e instanceof UnprocessableEntityException) {
             return implode(' ', array_map(fn (mixed $error): string => is_array($error) && is_string($error['detail'] ?? null) ? $error['detail'] : '', $e->errors));
         }
 

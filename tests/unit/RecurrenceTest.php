@@ -124,13 +124,13 @@ class RecurrenceTest extends TestCase
         // 02:00 UTC on Saturday is still Friday evening in New York.
         $slot = CarbonImmutable::parse('2026-12-05 02:00', 'UTC');
 
-        $english = new Template($this->settings('en'));
+        $english = new Template($this->settings('en'), new Recurrence());
         $this->assertSame(
             'Friday Thread, December 4, 2026 (week 49, #7) Dec 4 at 9:00 PM {unknown}',
             $english->render('{weekday} Thread, {date} (week {week}, #{count}) {date:MMM D} at {time} {unknown}', $schedule, $slot, 7)
         );
 
-        $german = new Template($this->settings('de'));
+        $german = new Template($this->settings('de'), new Recurrence());
         $this->assertSame('Freitag, 4. Dezember 2026', $german->render('{weekday}, {date}', $schedule, $slot, 1));
     }
 }

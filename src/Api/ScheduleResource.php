@@ -122,8 +122,8 @@ class ScheduleResource extends AbstractDatabaseResource
     public function fields(): array
     {
         return [
-            Schema\Str::make('title')->requiredOnCreate()->writable()->minLength(1)->maxLength(200),
-            Schema\Str::make('body')->requiredOnCreate()->writable()->minLength(1)->maxLength(60000),
+            Schema\Str::make('title')->requiredOnCreate()->writable()->minLength(1)->maxLength(Schedule::TITLE_MAX),
+            Schema\Str::make('body')->requiredOnCreate()->writable()->minLength(1)->maxLength(Schedule::BODY_MAX),
             Schema\Arr::make('tagIds')
                 ->writable()
                 ->rule(fn () => fn (string $attribute, mixed $value, \Closure $fail) => $this->intList($value, 1, PHP_INT_MAX, 20) ?? $fail($this->translator->trans('ernestdefoe-almanac.api.invalid_tags')))
@@ -132,7 +132,7 @@ class ScheduleResource extends AbstractDatabaseResource
                     $schedule->tag_ids = (string) json_encode($this->intList($value, 1, PHP_INT_MAX, 20) ?? []);
                 }),
             Schema\Str::make('frequency')->requiredOnCreate()->writable()->in(Schedule::FREQUENCIES),
-            Schema\Integer::make('intervalDays')->writable()->nullable()->min(1)->max(365),
+            Schema\Integer::make('intervalDays')->writable()->nullable()->min(1)->max(Schedule::INTERVAL_MAX),
             Schema\Arr::make('weekdays')
                 ->writable()
                 ->rule(fn () => fn (string $attribute, mixed $value, \Closure $fail) => $this->intList($value, 1, 7, 7) ?? $fail($this->translator->trans('ernestdefoe-almanac.api.invalid_weekdays')))
@@ -143,7 +143,7 @@ class ScheduleResource extends AbstractDatabaseResource
                     $schedule->weekdays = $days === [] ? null : implode(',', $days);
                 }),
             Schema\Integer::make('monthDay')->writable()->nullable()->min(1)->max(31),
-            Schema\Str::make('timeOfDay')->requiredOnCreate()->writable()->regex('/^([01]\d|2[0-3]):[0-5]\d$/'),
+            Schema\Str::make('timeOfDay')->requiredOnCreate()->writable()->regex(Schedule::TIME_PATTERN),
             Schema\Str::make('timezone')
                 ->requiredOnCreate()
                 ->writable()
@@ -243,7 +243,7 @@ class ScheduleResource extends AbstractDatabaseResource
             $errors['authorId'] = $this->translator->trans('ernestdefoe-almanac.api.author_only', ['name' => (string) User::query()->find($schedule->author_id)?->display_name]);
         }
 
-        // Pausing, resuming or rewording never fails on the author; choosing them or the tags does.
+        // Choosing the author or the tags checks the author can post there; pausing never does.
         if ((! $schedule->exists || $schedule->isDirty(['author_id', 'tag_ids'])) && ($error = $this->authorError($schedule, $actor)) !== null) {
             $errors['authorId'] = $error;
         }
@@ -268,55 +268,67 @@ class ScheduleResource extends AbstractDatabaseResource
     }
 
     /**
-     * The schedule as the form has it now, unsaved: its next slot and what it would post.
+     * The schedule as the form has it now, unsaved: its next slots and what it would post.
      *
      * @return array<string, mixed>
      */
     private function preview(Context $context): array
     {
-        $attributes = Arr::get($context->body() ?? [], 'data.attributes', []);
-        $attributes = is_array($attributes) ? $attributes : [];
-        $id = Arr::get($context->body() ?? [], 'data.id');
-
-        $existing = is_numeric($id) ? Schedule::query()->find((int) $id) : null;
-        $schedule = $existing ?? new Schedule();
-        $schedule->title = mb_substr($this->str($attributes, 'title'), 0, 200);
-        $schedule->body = mb_substr($this->str($attributes, 'body'), 0, 60000);
-        $frequency = $this->str($attributes, 'frequency');
-        $schedule->frequency = in_array($frequency, Schedule::FREQUENCIES, true) ? $frequency : 'once';
-        $schedule->interval_days = is_numeric($attributes['intervalDays'] ?? null) ? max(1, min(365, (int) $attributes['intervalDays'])) : null;
-        $schedule->weekdays = implode(',', $this->intList($attributes['weekdays'] ?? [], 1, 7, 7) ?? []);
-        $schedule->month_day = is_numeric($attributes['monthDay'] ?? null) ? max(1, min(31, (int) $attributes['monthDay'])) : null;
-        $time = $this->str($attributes, 'timeOfDay');
-        $schedule->time_of_day = preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $time) === 1 ? $time : '09:00';
-        $tz = $this->str($attributes, 'timezone');
-        $schedule->timezone = Recurrence::validTimezone($tz) ? $tz : 'UTC';
-        $schedule->starts_on = $this->date($this->str($attributes, 'startsOn')) ?? CarbonImmutable::now();
-        $schedule->ends_on = $this->date($this->str($attributes, 'endsOn'));
-        $schedule->max_runs = is_numeric($attributes['maxRuns'] ?? null) ? max(1, (int) $attributes['maxRuns']) : null;
-        $schedule->run_count ??= 0;
+        $body = $context->body() ?? [];
+        $attributes = Arr::get($body, 'data.attributes', []);
+        $id = Arr::get($body, 'data.id');
+        $schedule = $this->draft(is_array($attributes) ? $attributes : [], is_numeric($id) ? Schedule::query()->find((int) $id) : null);
 
         $slot = $this->recurrence->next($schedule, Carbon::now());
-        $count = $schedule->run_count + 1;
         $at = $slot ?? Carbon::now();
+        $count = $schedule->run_count + 1;
 
-        $upcoming = [];
-        for ($i = 0, $from = $slot; $from !== null && $i < 4; $i++) {
+        $following = [];
+        for ($from = $slot; $from !== null && count($following) < 4;) {
             $from = $this->recurrence->next($schedule, $from);
             if ($from !== null) {
-                $upcoming[] = $from->toIso8601String();
+                $following[] = $from->toIso8601String();
             }
         }
 
-        $body = $this->template->render($schedule->body, $schedule, $at, $count);
+        $text = $this->template->render($schedule->body, $schedule, $at, $count);
 
         return [
             'nextRunAt' => $slot?->toIso8601String(),
-            'following' => $upcoming,
+            'following' => $following,
             'title' => $this->poster->title($schedule, $at, $count),
             // Parsed and rendered by the forum's own formatter, as the post will be.
-            'bodyHtml' => $body === '' ? '' : $this->formatter->render($this->formatter->parse($body, null, $context->getActor())),
+            'bodyHtml' => $text === '' ? '' : $this->formatter->render($this->formatter->parse($text, null, $context->getActor())),
         ];
+    }
+
+    /**
+     * A schedule from half-typed form values, each clamped to what the API would accept. Never saved.
+     *
+     * @param array<mixed> $attributes
+     */
+    private function draft(array $attributes, ?Schedule $existing): Schedule
+    {
+        $number = fn (string $key, int $max): ?int => is_numeric($attributes[$key] ?? null) ? max(1, min($max, (int) $attributes[$key])) : null;
+        $frequency = $this->str($attributes, 'frequency');
+        $time = $this->str($attributes, 'timeOfDay');
+        $tz = $this->str($attributes, 'timezone');
+
+        $schedule = $existing ?? new Schedule();
+        $schedule->title = mb_substr($this->str($attributes, 'title'), 0, Schedule::TITLE_MAX);
+        $schedule->body = mb_substr($this->str($attributes, 'body'), 0, Schedule::BODY_MAX);
+        $schedule->frequency = in_array($frequency, Schedule::FREQUENCIES, true) ? $frequency : 'once';
+        $schedule->interval_days = $number('intervalDays', Schedule::INTERVAL_MAX);
+        $schedule->weekdays = implode(',', $this->intList($attributes['weekdays'] ?? [], 1, 7, 7) ?? []);
+        $schedule->month_day = $number('monthDay', 31);
+        $schedule->time_of_day = preg_match(Schedule::TIME_PATTERN, $time) === 1 ? $time : '09:00';
+        $schedule->timezone = Recurrence::validTimezone($tz) ? $tz : 'UTC';
+        $schedule->starts_on = $this->date($this->str($attributes, 'startsOn')) ?? CarbonImmutable::now();
+        $schedule->ends_on = $this->date($this->str($attributes, 'endsOn'));
+        $schedule->max_runs = $number('maxRuns', 100000);
+        $schedule->run_count ??= 0;
+
+        return $schedule;
     }
 
     /** @return array<string, mixed> */

@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace ErnestDefoe\Almanac;
 
-use Flarum\Extension\ExtensionManager;
+use ErnestDefoe\Almanac\Tags\TagRules;
 use Flarum\Settings\SettingsRepositoryInterface;
-use Flarum\Tags\Tag;
 use Flarum\User\User;
 use Illuminate\Support\Collection;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -23,7 +22,7 @@ class Authors
 
     public function __construct(
         private readonly SettingsRepositoryInterface $settings,
-        private readonly ExtensionManager $extensions,
+        private readonly TagRules $tags,
         private readonly TranslatorInterface $translator,
     ) {
     }
@@ -70,26 +69,7 @@ class Authors
             return $this->translator->trans('ernestdefoe-almanac.api.author_cannot_start', $account);
         }
 
-        if (! $this->extensions->isEnabled('flarum-tags')) {
-            return null;
-        }
-
-        if ($tagIds === []) {
-            return $author->hasPermission('bypassTagCounts') ? null : $this->translator->trans('ernestdefoe-almanac.api.needs_tag');
-        }
-
-        $tags = Tag::query()->whereIn('id', $tagIds)->get();
-        if ($tags->count() !== count(array_unique($tagIds))) {
-            return $this->translator->trans('ernestdefoe-almanac.api.tag_missing');
-        }
-
-        // A restricted tag must be visible to the account as well, or core answers 404.
-        $refused = $tags->reject(fn (Tag $tag): bool => $author->can('viewForum', $tag) && $author->can('startDiscussion', $tag));
-
-        return $refused->isEmpty() ? null : $this->translator->trans(
-            'ernestdefoe-almanac.api.author_cannot_start_in_tags',
-            $account + ['tags' => $refused->pluck('name')->implode(', ')]
-        );
+        return $this->tags->problem($author, $tagIds);
     }
 
     /** @return list<string> */

@@ -13,10 +13,15 @@ declare(strict_types=1);
  * autoload during boot and fatal every request while a deploy swaps composer's autoload map.
  */
 
+use ErnestDefoe\Almanac\AlmanacServiceProvider;
 use ErnestDefoe\Almanac\Api\ForumFields;
 use ErnestDefoe\Almanac\Api\RunResource;
 use ErnestDefoe\Almanac\Api\ScheduleResource;
 use ErnestDefoe\Almanac\Console\RunSchedulesCommand;
+use ErnestDefoe\Almanac\Event\Posted;
+use ErnestDefoe\Almanac\Integration\Lock;
+use ErnestDefoe\Almanac\Integration\Sticky;
+use ErnestDefoe\Almanac\Tags\TagsServiceProvider;
 use Flarum\Api\Resource\ForumResource;
 use Flarum\Extend;
 use Illuminate\Console\Scheduling\Event;
@@ -39,6 +44,21 @@ return [
 
     (new Extend\ApiResource(ForumResource::class))
         ->fields(ForumFields::class),
+
+    (new Extend\ServiceProvider())
+        ->register(AlmanacServiceProvider::class),
+
+    // Tags, sticky and lock, wired in only while those extensions are enabled.
+    (new Extend\Conditional())
+        ->whenExtensionEnabled('flarum-tags', fn (): array => [
+            (new Extend\ServiceProvider())->register(TagsServiceProvider::class),
+        ])
+        ->whenExtensionEnabled('flarum-sticky', fn (): array => [
+            (new Extend\Event())->listen(Posted::class, Sticky::class),
+        ])
+        ->whenExtensionEnabled('flarum-lock', fn (): array => [
+            (new Extend\Event())->listen(Posted::class, Lock::class),
+        ]),
 
     // Every minute; the command posts only what is due. No arguments: a keyed `--flag` would be
     // rendered `--flag='1'`, which a value-less option refuses (silently, output goes nowhere).

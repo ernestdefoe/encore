@@ -18,13 +18,15 @@ use Flarum\Settings\SettingsRepositoryInterface;
  */
 class Template
 {
-    public function __construct(private readonly SettingsRepositoryInterface $settings)
-    {
+    public function __construct(
+        private readonly SettingsRepositoryInterface $settings,
+        private readonly Recurrence $recurrence,
+    ) {
     }
 
     public function render(string $text, Schedule $schedule, CarbonInterface $slot, int $count): string
     {
-        $tz = (new Recurrence())->timezone($schedule);
+        $tz = $this->recurrence->timezone($schedule);
         $date = CarbonImmutable::instance($slot)->setTimezone($tz);
         $date->locale($this->locale());
 

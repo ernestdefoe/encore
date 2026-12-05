@@ -100,9 +100,6 @@ export default class SchedulesPage extends Page {
     const id = schedule.id()!;
     const tz = schedule.timezone();
     const paused = schedule.isPaused();
-    const next = schedule.nextRunAt();
-    const slug = schedule.lastDiscussionSlug();
-    const author = schedule.author();
 
     return (
       <li className={classList('AlmanacCard', paused && 'is-paused')} key={id}>
@@ -122,33 +119,7 @@ export default class SchedulesPage extends Page {
             })}{' '}
             <span className="AlmanacCard-tz">({tz.replace(/_/g, ' ')})</span>
           </p>
-          <dl className="AlmanacCard-facts">
-            <div>
-              <dt>{t('ernestdefoe-almanac.forum.card.next')}</dt>
-              <dd>{next ? when(next, tz) : t('ernestdefoe-almanac.forum.card.finished')}</dd>
-            </div>
-            <div>
-              <dt>{t('ernestdefoe-almanac.forum.card.last')}</dt>
-              <dd>
-                {slug ? (
-                  <Link className="AlmanacCard-link" href={discussionUrl(slug)}>
-                    {schedule.lastDiscussionTitle()}
-                  </Link>
-                ) : (
-                  t('ernestdefoe-almanac.forum.card.never')
-                )}
-                {schedule.lastRunAt() ? <span className="AlmanacCard-ago"> · {humanTime(schedule.lastRunAt()!)}</span> : null}
-              </dd>
-            </div>
-            <div>
-              <dt>{t('ernestdefoe-almanac.forum.card.posted_as')}</dt>
-              <dd>{author ? author.displayName() : t('ernestdefoe-almanac.forum.card.no_author')}</dd>
-            </div>
-            <div>
-              <dt>{t('ernestdefoe-almanac.forum.card.count')}</dt>
-              <dd>{schedule.runCount()}</dd>
-            </div>
-          </dl>
+          {this.facts(schedule)}
           {schedule.lastError() ? (
             <p className="AlmanacCard-error" role="alert">
               {schedule.lastError()}
@@ -175,6 +146,44 @@ export default class SchedulesPage extends Page {
           </Button>
         </div>
       </li>
+    );
+  }
+
+  /** Next post, last post, who posts it and how many so far. */
+  facts(schedule: Schedule): Mithril.Children {
+    const tz = schedule.timezone();
+    const next = schedule.nextRunAt();
+    const slug = schedule.lastDiscussionSlug();
+    const author = schedule.author();
+
+    return (
+      <dl className="AlmanacCard-facts">
+        <div>
+          <dt>{t('ernestdefoe-almanac.forum.card.next')}</dt>
+          <dd>{next ? when(next, tz) : t('ernestdefoe-almanac.forum.card.finished')}</dd>
+        </div>
+        <div>
+          <dt>{t('ernestdefoe-almanac.forum.card.last')}</dt>
+          <dd>
+            {slug ? (
+              <Link className="AlmanacCard-link" href={discussionUrl(slug)}>
+                {schedule.lastDiscussionTitle()}
+              </Link>
+            ) : (
+              t('ernestdefoe-almanac.forum.card.never')
+            )}
+            {schedule.lastRunAt() ? <span className="AlmanacCard-ago"> · {humanTime(schedule.lastRunAt()!)}</span> : null}
+          </dd>
+        </div>
+        <div>
+          <dt>{t('ernestdefoe-almanac.forum.card.posted_as')}</dt>
+          <dd>{author ? author.displayName() : t('ernestdefoe-almanac.forum.card.no_author')}</dd>
+        </div>
+        <div>
+          <dt>{t('ernestdefoe-almanac.forum.card.count')}</dt>
+          <dd>{schedule.runCount()}</dd>
+        </div>
+      </dl>
     );
   }
 

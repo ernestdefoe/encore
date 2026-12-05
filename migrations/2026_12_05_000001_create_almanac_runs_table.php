@@ -23,6 +23,8 @@ return Migration::createTable('almanac_runs', function (Blueprint $table): void 
     $table->unsignedInteger('missed')->default(0);
     $table->dateTime('created_at')->index();
 
+    // The scheduler's every-minute look for claims cut off mid-run.
+    $table->index(['status', 'created_at']);
     $table->unique(['schedule_id', 'slot_key']);
     $table->foreign('schedule_id')->references('id')->on('almanac_schedules')->cascadeOnDelete();
     $table->foreign('discussion_id')->references('id')->on('discussions')->nullOnDelete();

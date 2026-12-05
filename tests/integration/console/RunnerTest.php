@@ -108,6 +108,21 @@ class RunnerTest extends AlmanacTestCase
     }
 
     #[Test]
+    public function sticky_needs_the_moderator_who_set_it_up_to_have_that_permission(): void
+    {
+        $this->loadStrings();
+        // Set up by member 2, who may not sticky: the thread is posted, plainly, and the log says why.
+        $this->schedule(['user_id' => 2, 'sticky' => true]);
+
+        $this->tick('2026-12-05 09:00:00');
+
+        $this->assertSame(0, (int) $this->database()->table('discussions')->value('is_sticky'));
+        $run = Run::query()->firstOrFail();
+        $this->assertSame(Run::POSTED, $run->status);
+        $this->assertStringContainsString("not made sticky: normal doesn't have permission", (string) $run->message);
+    }
+
+    #[Test]
     public function an_author_who_cannot_post_fails_the_slot_with_a_reason_and_the_schedule_moves_on(): void
     {
         $this->setting('ernestdefoe-almanac.authors', '');

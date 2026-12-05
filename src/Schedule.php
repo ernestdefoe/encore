@@ -9,7 +9,6 @@ use Flarum\Database\AbstractModel;
 use Flarum\Discussion\Discussion;
 use Flarum\User\User;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A discussion that posts itself on a schedule.
@@ -44,13 +43,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $last_error
  * @property CarbonInterface $created_at
  * @property CarbonInterface $updated_at
- * @property-read User|null $user
  * @property-read User|null $author
  * @property-read Discussion|null $lastDiscussion
  */
 class Schedule extends AbstractModel
 {
     public const FREQUENCIES = ['once', 'daily', 'weekly', 'monthly', 'interval'];
+
+    /** The limits the API checks and the preview clamps to. */
+    public const TITLE_MAX = 200;
+    public const BODY_MAX = 60000;
+    public const INTERVAL_MAX = 365;
+    public const TIME_PATTERN = '/^([01]\d|2[0-3]):[0-5]\d$/';
 
     protected $table = 'almanac_schedules';
 
@@ -77,11 +81,6 @@ class Schedule extends AbstractModel
         'updated_at' => 'datetime',
     ];
 
-    /** @return BelongsTo<User, $this> */
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class);
-    }
 
     /** @return BelongsTo<User, $this> */
     public function author(): BelongsTo
@@ -95,11 +94,6 @@ class Schedule extends AbstractModel
         return $this->belongsTo(Discussion::class, 'last_discussion_id');
     }
 
-    /** @return HasMany<Run, $this> */
-    public function runs(): HasMany
-    {
-        return $this->hasMany(Run::class);
-    }
 
     /** @return list<int> */
     public function tagIds(): array
