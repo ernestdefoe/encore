@@ -52,6 +52,8 @@ class SchedulesApiTest extends AlmanacTestCase
         $this->assertSame(3, $attributes['authorId']);
         $this->assertSame([5], $attributes['tagIds']);
         $this->assertSame([5], $attributes['weekdays']);
+        $this->assertSame(0, $attributes['runCount']);
+        $this->assertFalse($attributes['isPaused']);
     }
 
     #[Test]

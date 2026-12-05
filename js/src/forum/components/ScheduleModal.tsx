@@ -104,7 +104,7 @@ export default class ScheduleModal extends FormModal<Attrs> {
 
     return (
       <div className="Modal-body AlmanacModal-body">
-        <div className="AlmanacModal-fields">
+        <div className="Form AlmanacModal-fields">
           <div className="Form-group">
             <label for="almanac-title">{t('ernestdefoe-almanac.forum.modal.title_label')}</label>
             <input

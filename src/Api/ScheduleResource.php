@@ -186,6 +186,11 @@ class ScheduleResource extends AbstractDatabaseResource
     {
         $model->user_id = (int) $context->getActor()->id;
         $model->author_id ??= (int) $context->getActor()->id;
+        // The columns' defaults, on the model too: the response is built from it, not re-read.
+        $model->run_count ??= 0;
+        foreach (['sticky', 'locked', 'unsticky_previous', 'lock_previous', 'is_paused'] as $flag) {
+            $model->setAttribute($flag, (bool) $model->getAttribute($flag));
+        }
 
         return $model;
     }
