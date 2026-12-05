@@ -159,6 +159,20 @@ class ScheduleResource extends AbstractDatabaseResource
             Schema\Boolean::make('isPaused')->writable(),
             Schema\Integer::make('authorId')->writable()->nullable(),
 
+            ...$this->derivedFields(),
+
+            Schema\Relationship\ToOne::make('author')->type('users')->includable(),
+        ];
+    }
+
+    /**
+     * What the schedule has done so far: read-only.
+     *
+     * @return list<Schema\Attribute>
+     */
+    private function derivedFields(): array
+    {
+        return [
             Schema\Integer::make('runCount'),
             Schema\DateTime::make('nextRunAt'),
             Schema\DateTime::make('lastRunAt'),
@@ -172,8 +186,6 @@ class ScheduleResource extends AbstractDatabaseResource
                 ->get(fn (Schedule $schedule): ?string => $schedule->lastDiscussion instanceof Discussion
                     ? $this->slugs->forResource(Discussion::class)->toSlug($schedule->lastDiscussion)
                     : null),
-
-            Schema\Relationship\ToOne::make('author')->type('users')->includable(),
         ];
     }
 
