@@ -5,39 +5,33 @@ declare(strict_types=1);
 namespace ErnestDefoe\Almanac\Integration;
 
 use ErnestDefoe\Almanac\Event\Posted;
-use Flarum\Discussion\Discussion;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
-/**
- * flarum/sticky, wired in only while it is enabled: sticky the new discussion, unsticky the last one.
- * Quietly, on the column: no "stickied the discussion" event post under a thread that just started.
- */
-class Sticky
+/** flarum/sticky, wired in only while it is enabled: sticky the new discussion, unsticky the last one. */
+class Sticky extends Tidy
 {
-    public function __construct(private readonly TranslatorInterface $translator)
+    protected function wanted(Posted $event): array
     {
+        return [$event->schedule->sticky, $event->schedule->unsticky_previous];
     }
 
-    public function handle(Posted $event): void
+    protected function ability(): string
     {
-        $schedule = $event->schedule;
-        if (! $schedule->sticky && ! $schedule->unsticky_previous) {
-            return;
-        }
+        return 'sticky';
+    }
 
-        if (! $event->moderator->can('sticky', $event->discussion)) {
-            $event->notes[] = $this->translator->trans('ernestdefoe-almanac.api.cannot_sticky', ['name' => $event->moderator->display_name]);
+    protected function column(): string
+    {
+        return 'is_sticky';
+    }
 
-            return;
-        }
+    /** @return array{0: bool, 1: bool} */
+    protected function values(): array
+    {
+        return [true, false];
+    }
 
-        if ($schedule->sticky) {
-            $event->discussion->setAttribute('is_sticky', true);
-            $event->discussion->save();
-        }
-
-        if ($schedule->unsticky_previous && $event->previousId !== null) {
-            Discussion::query()->whereKey($event->previousId)->update(['is_sticky' => false]);
-        }
+    protected function refusedKey(): string
+    {
+        return 'ernestdefoe-almanac.api.cannot_sticky';
     }
 }

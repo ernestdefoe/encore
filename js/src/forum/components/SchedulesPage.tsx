@@ -25,6 +25,7 @@ export default class SchedulesPage extends Page {
   private runs: Run[] = [];
   private loading = true;
   private moreRuns = false;
+  private moreSchedules = false;
   private loadingRuns = false;
   private busy: Record<string, boolean> = {};
 
@@ -43,11 +44,12 @@ export default class SchedulesPage extends Page {
     });
   }
 
-  loadSchedules(): Promise<void> {
+  loadSchedules(offset = 0): Promise<void> {
     return app.store
-      .find<Schedule[]>('almanac-schedules', { page: { limit: 100 } })
+      .find<Schedule[]>('almanac-schedules', { page: { offset, limit: 50 } })
       .then((schedules) => {
-        this.schedules = schedules;
+        this.schedules = offset ? [...this.schedules, ...schedules] : schedules;
+        this.moreSchedules = !!schedules.payload?.links?.next;
       })
       .catch(() => {
         // app.request already showed the error alert.
@@ -93,7 +95,14 @@ export default class SchedulesPage extends Page {
   list(): Mithril.Children {
     if (!this.schedules.length) return <p className="AlmanacPage-empty">{t('ernestdefoe-almanac.forum.page.empty')}</p>;
 
-    return <ul className="AlmanacList">{this.schedules.map((schedule) => this.card(schedule))}</ul>;
+    return [
+      <ul className="AlmanacList">{this.schedules.map((schedule) => this.card(schedule))}</ul>,
+      this.moreSchedules ? (
+        <Button className="Button" onclick={() => this.loadSchedules(this.schedules.length).finally(() => m.redraw())}>
+          {t('ernestdefoe-almanac.forum.log.load_more')}
+        </Button>
+      ) : null,
+    ];
   }
 
   card(schedule: Schedule): Mithril.Children {
@@ -126,26 +135,36 @@ export default class SchedulesPage extends Page {
             </p>
           ) : null}
         </div>
-        <div className="AlmanacCard-actions">
-          <Button className="Button" icon="fas fa-paper-plane" loading={this.busy[`post${id}`]} onclick={() => this.postNow(schedule)}>
-            {t('ernestdefoe-almanac.forum.card.post_now')}
-          </Button>
-          <Button
-            className="Button"
-            icon={paused ? 'fas fa-play' : 'fas fa-pause'}
-            loading={this.busy[`pause${id}`]}
-            onclick={() => this.togglePause(schedule)}
-          >
-            {paused ? t('ernestdefoe-almanac.forum.card.resume') : t('ernestdefoe-almanac.forum.card.pause')}
-          </Button>
-          <Button className="Button" icon="fas fa-pencil-alt" onclick={() => this.edit(schedule)}>
-            {t('ernestdefoe-almanac.forum.card.edit')}
-          </Button>
-          <Button className="Button Button--danger" icon="fas fa-trash-alt" onclick={() => this.remove(schedule)}>
-            {t('ernestdefoe-almanac.forum.card.delete')}
-          </Button>
-        </div>
+        {this.actions(schedule)}
       </li>
+    );
+  }
+
+  /** Post now, pause or resume, edit, delete. */
+  actions(schedule: Schedule): Mithril.Children {
+    const id = schedule.id()!;
+    const paused = schedule.isPaused();
+
+    return (
+      <div className="AlmanacCard-actions">
+        <Button className="Button" icon="fas fa-paper-plane" loading={this.busy[`post${id}`]} onclick={() => this.postNow(schedule)}>
+          {t('ernestdefoe-almanac.forum.card.post_now')}
+        </Button>
+        <Button
+          className="Button"
+          icon={paused ? 'fas fa-play' : 'fas fa-pause'}
+          loading={this.busy[`pause${id}`]}
+          onclick={() => this.togglePause(schedule)}
+        >
+          {paused ? t('ernestdefoe-almanac.forum.card.resume') : t('ernestdefoe-almanac.forum.card.pause')}
+        </Button>
+        <Button className="Button" icon="fas fa-pencil-alt" onclick={() => this.edit(schedule)}>
+          {t('ernestdefoe-almanac.forum.card.edit')}
+        </Button>
+        <Button className="Button Button--danger" icon="fas fa-trash-alt" onclick={() => this.remove(schedule)}>
+          {t('ernestdefoe-almanac.forum.card.delete')}
+        </Button>
+      </div>
     );
   }
 

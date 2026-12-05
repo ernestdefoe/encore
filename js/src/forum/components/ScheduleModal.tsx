@@ -176,45 +176,7 @@ export default class ScheduleModal extends FormModal<Attrs> {
     return (
       <fieldset className="AlmanacModal-when">
         <legend>{t('ernestdefoe-almanac.forum.modal.when_legend')}</legend>
-        <div className="AlmanacModal-row">
-          <div className="Form-group">
-            <label for="almanac-frequency">{t('ernestdefoe-almanac.forum.modal.repeat_label')}</label>
-            <Select
-              id="almanac-frequency"
-              value={f.frequency}
-              options={{
-                once: text('ernestdefoe-almanac.forum.repeat.once'),
-                daily: text('ernestdefoe-almanac.forum.repeat.daily'),
-                weekly: text('ernestdefoe-almanac.forum.repeat.weekly'),
-                monthly: text('ernestdefoe-almanac.forum.repeat.monthly'),
-                interval: text('ernestdefoe-almanac.forum.repeat.interval'),
-              }}
-              onchange={(value: string) => this.set('frequency', value)}
-            />
-          </div>
-          <div className="Form-group">
-            <label for="almanac-starts">
-              {once ? t('ernestdefoe-almanac.forum.modal.date_label') : t('ernestdefoe-almanac.forum.modal.starts_label')}
-            </label>
-            <input
-              id="almanac-starts"
-              type="date"
-              className="FormControl"
-              value={f.startsOn}
-              oninput={(e: InputEvent) => this.set('startsOn', (e.target as HTMLInputElement).value)}
-            />
-          </div>
-          <div className="Form-group">
-            <label for="almanac-time">{t('ernestdefoe-almanac.forum.modal.time_label')}</label>
-            <input
-              id="almanac-time"
-              type="time"
-              className="FormControl"
-              value={f.timeOfDay}
-              oninput={(e: InputEvent) => this.set('timeOfDay', (e.target as HTMLInputElement).value)}
-            />
-          </div>
-        </div>
+        {this.repeatRow()}
 
         {this.ruleFields()}
 
@@ -233,67 +195,125 @@ export default class ScheduleModal extends FormModal<Attrs> {
     );
   }
 
-  /** The one field the repeat rule needs: days, day of the month or how many days apart. */
-  ruleFields(): Mithril.Children {
+  /** How often, from when, at what time. */
+  repeatRow(): Mithril.Children {
     const f = this.form;
+    const once = f.frequency === 'once';
 
     return (
-      <>
-        {f.frequency === 'weekly' ? (
-          <div className="Form-group">
-            <span className="AlmanacModal-label" id="almanac-days-label">
-              {t('ernestdefoe-almanac.forum.modal.days_label')}
-            </span>
-            <div className="AlmanacModal-days" role="group" aria-labelledby="almanac-days-label">
-              {[1, 2, 3, 4, 5, 6, 7].map((day) => {
-                const on = f.weekdays.includes(day);
-                return (
-                  <button
-                    type="button"
-                    className={classList('AlmanacChip', on && 'is-on')}
-                    aria-pressed={on ? 'true' : 'false'}
-                    title={weekdayName(day, 'long')}
-                    onclick={() => this.set('weekdays', on ? f.weekdays.filter((d) => d !== day) : [...f.weekdays, day].sort())}
-                  >
-                    {weekdayName(day)}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
+      <div className="AlmanacModal-row">
+        <div className="Form-group">
+          <label for="almanac-frequency">{t('ernestdefoe-almanac.forum.modal.repeat_label')}</label>
+          <Select
+            id="almanac-frequency"
+            value={f.frequency}
+            options={{
+              once: text('ernestdefoe-almanac.forum.repeat.once'),
+              daily: text('ernestdefoe-almanac.forum.repeat.daily'),
+              weekly: text('ernestdefoe-almanac.forum.repeat.weekly'),
+              monthly: text('ernestdefoe-almanac.forum.repeat.monthly'),
+              interval: text('ernestdefoe-almanac.forum.repeat.interval'),
+            }}
+            onchange={(value: string) => this.set('frequency', value)}
+          />
+        </div>
+        <div className="Form-group">
+          <label for="almanac-starts">
+            {once ? t('ernestdefoe-almanac.forum.modal.date_label') : t('ernestdefoe-almanac.forum.modal.starts_label')}
+          </label>
+          <input
+            id="almanac-starts"
+            type="date"
+            className="FormControl"
+            value={f.startsOn}
+            oninput={(e: InputEvent) => this.set('startsOn', (e.target as HTMLInputElement).value)}
+          />
+        </div>
+        <div className="Form-group">
+          <label for="almanac-time">{t('ernestdefoe-almanac.forum.modal.time_label')}</label>
+          <input
+            id="almanac-time"
+            type="time"
+            className="FormControl"
+            value={f.timeOfDay}
+            oninput={(e: InputEvent) => this.set('timeOfDay', (e.target as HTMLInputElement).value)}
+          />
+        </div>
+      </div>
+    );
+  }
 
-        {f.frequency === 'monthly' ? (
-          <div className="Form-group">
-            <label for="almanac-monthday">{t('ernestdefoe-almanac.forum.modal.month_day_label')}</label>
-            <input
-              id="almanac-monthday"
-              type="number"
-              min={1}
-              max={31}
-              className="FormControl AlmanacModal-number"
-              value={f.monthDay}
-              oninput={(e: InputEvent) => this.set('monthDay', (e.target as HTMLInputElement).value)}
-            />
-            <p className="helpText">{t('ernestdefoe-almanac.forum.modal.month_day_help')}</p>
-          </div>
-        ) : null}
+  /** The one field the repeat rule needs: days, day of the month or how many days apart. */
+  ruleFields(): Mithril.Children {
+    switch (this.form.frequency) {
+      case 'weekly':
+        return this.daysField();
+      case 'monthly':
+        return this.numberField(
+          'monthDay',
+          'almanac-monthday',
+          'ernestdefoe-almanac.forum.modal.month_day_label',
+          31,
+          'ernestdefoe-almanac.forum.modal.month_day_help'
+        );
+      case 'interval':
+        return this.numberField('intervalDays', 'almanac-interval', 'ernestdefoe-almanac.forum.modal.interval_label', 365);
+      default:
+        return null;
+    }
+  }
 
-        {f.frequency === 'interval' ? (
-          <div className="Form-group">
-            <label for="almanac-interval">{t('ernestdefoe-almanac.forum.modal.interval_label')}</label>
-            <input
-              id="almanac-interval"
-              type="number"
-              min={1}
-              max={365}
-              className="FormControl AlmanacModal-number"
-              value={f.intervalDays}
-              oninput={(e: InputEvent) => this.set('intervalDays', (e.target as HTMLInputElement).value)}
-            />
-          </div>
-        ) : null}
-      </>
+  /** The weekdays, as toggle buttons. */
+  daysField(): Mithril.Children {
+    const days = this.form.weekdays;
+
+    return (
+      <div className="Form-group">
+        <span className="AlmanacModal-label" id="almanac-days-label">
+          {t('ernestdefoe-almanac.forum.modal.days_label')}
+        </span>
+        <div className="AlmanacModal-days" role="group" aria-labelledby="almanac-days-label">
+          {[1, 2, 3, 4, 5, 6, 7].map((day) => {
+            const on = days.includes(day);
+            return (
+              <button
+                type="button"
+                className={classList('AlmanacChip', on && 'is-on')}
+                aria-pressed={on ? 'true' : 'false'}
+                title={weekdayName(day, 'long')}
+                onclick={() => this.toggleDay(day)}
+              >
+                {weekdayName(day)}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  /** Reads the days at click time: two quick taps can come before a redraw. */
+  toggleDay(day: number) {
+    const days = this.form.weekdays;
+    this.set('weekdays', days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort());
+  }
+
+  /** A whole-number field: day of the month, days apart, number of posts. */
+  numberField(key: 'monthDay' | 'intervalDays' | 'maxRuns', id: string, label: string, max?: number, help?: string): Mithril.Children {
+    return (
+      <div className="Form-group">
+        <label for={id}>{t(label)}</label>
+        <input
+          id={id}
+          type="number"
+          min={1}
+          max={max}
+          className="FormControl AlmanacModal-number"
+          value={this.form[key]}
+          oninput={(e: InputEvent) => this.set(key, (e.target as HTMLInputElement).value)}
+        />
+        {help ? <p className="helpText">{t(help)}</p> : null}
+      </div>
     );
   }
 
@@ -328,19 +348,7 @@ export default class ScheduleModal extends FormModal<Attrs> {
             />
           </div>
         ) : null}
-        {f.ends === 'count' ? (
-          <div className="Form-group">
-            <label for="almanac-max-runs">{t('ernestdefoe-almanac.forum.modal.max_runs_label')}</label>
-            <input
-              id="almanac-max-runs"
-              type="number"
-              min={1}
-              className="FormControl AlmanacModal-number"
-              value={f.maxRuns}
-              oninput={(e: InputEvent) => this.set('maxRuns', (e.target as HTMLInputElement).value)}
-            />
-          </div>
-        ) : null}
+        {f.ends === 'count' ? this.numberField('maxRuns', 'almanac-max-runs', 'ernestdefoe-almanac.forum.modal.max_runs_label') : null}
       </div>
     );
   }
