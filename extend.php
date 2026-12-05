@@ -13,11 +13,11 @@ declare(strict_types=1);
  * autoload during boot and fatal every request while a deploy swaps composer's autoload map.
  */
 
-use ErnestDefoe\Encore\EncoreServiceProvider;
 use ErnestDefoe\Encore\Api\ForumFields;
 use ErnestDefoe\Encore\Api\RunResource;
 use ErnestDefoe\Encore\Api\ScheduleResource;
 use ErnestDefoe\Encore\Console\RunSchedulesCommand;
+use ErnestDefoe\Encore\EncoreServiceProvider;
 use ErnestDefoe\Encore\Event\Posted;
 use ErnestDefoe\Encore\Integration\Lock;
 use ErnestDefoe\Encore\Integration\Sticky;
