@@ -23,6 +23,7 @@ use Flarum\Foundation\ValidationException;
 use Flarum\Http\SlugManager;
 use Flarum\User\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Arr;
 use Laminas\Diactoros\Response\JsonResponse;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -74,19 +75,23 @@ class ScheduleResource extends AbstractDatabaseResource
 
     public function endpoints(): array
     {
+        // Only a discussion the viewer may see lends the card its title and link.
+        $visible = fn (BelongsTo $query, Context $context) => $query->whereVisibleTo($context->getActor());
+
         return [
             Endpoint\Index::make()
                 ->authenticated()
                 ->can(self::PERMISSION)
                 ->defaultInclude(['author'])
-                ->eagerLoad(['author.groups', 'lastDiscussion'])
+                ->eagerLoad(['author.groups'])
+                ->eagerLoadWhere('lastDiscussion', $visible)
                 ->defaultSort('-createdAt')
                 ->paginate(50, 100),
             Endpoint\Show::make()
                 ->authenticated()
                 ->can(self::PERMISSION)
                 ->defaultInclude(['author'])
-                ->eagerLoad(['lastDiscussion']),
+                ->eagerLoadWhere('lastDiscussion', $visible),
             Endpoint\Create::make()
                 ->authenticated()
                 ->can(self::PERMISSION)
@@ -95,7 +100,7 @@ class ScheduleResource extends AbstractDatabaseResource
                 ->authenticated()
                 ->can(self::PERMISSION)
                 ->defaultInclude(['author'])
-                ->eagerLoad(['lastDiscussion']),
+                ->eagerLoadWhere('lastDiscussion', $visible),
             Endpoint\Delete::make()
                 ->authenticated()
                 ->can(self::PERMISSION),
@@ -228,6 +233,14 @@ class ScheduleResource extends AbstractDatabaseResource
 
         if ($schedule->ends_on !== null && $schedule->ends_on->lessThan($schedule->starts_on)) {
             $errors['endsOn'] = $this->translator->trans('ernestdefoe-almanac.api.ends_before_start');
+        }
+
+        // A schedule that posts as another moderator (not one of the admin's accounts) says what
+        // that person posts: only they, or an admin, may change its words or tags.
+        if ($schedule->exists && $schedule->isDirty(['title', 'body', 'tag_ids']) && ! $actor->isAdmin()
+            && $schedule->author_id !== null && $schedule->author_id !== (int) $actor->id
+            && ! $this->authors->allows(null, $schedule->author_id)) {
+            $errors['authorId'] = $this->translator->trans('ernestdefoe-almanac.api.author_only', ['name' => (string) User::query()->find($schedule->author_id)?->display_name]);
         }
 
         // Pausing, resuming or rewording never fails on the author; choosing them or the tags does.

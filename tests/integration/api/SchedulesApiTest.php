@@ -155,4 +155,62 @@ class SchedulesApiTest extends AlmanacTestCase
         $this->assertSame(200, $pause->getStatusCode(), (string) $pause->getBody());
         $this->assertTrue($this->json($pause)['data']['attributes']['isPaused']);
     }
+
+    #[Test]
+    public function a_moderator_cannot_put_words_in_another_moderators_mouth(): void
+    {
+        $this->loadStrings();
+        $this->database()->table('users')->insert(['id' => 4, 'username' => 'mod2', 'email' => 'mod2@machine.local', 'is_email_confirmed' => 1, 'password' => 'x', 'joined_at' => Carbon::now()]);
+        $this->database()->table('group_user')->insert(['user_id' => 4, 'group_id' => 4]);
+
+        // Moderator 3's own schedule, posting as moderator 3.
+        $id = $this->json($this->createSchedule(3, []))['data']['id'];
+        $patch = fn (int $as, array $attributes) => $this->send($this->request('PATCH', "/api/almanac-schedules/$id", [
+            'authenticatedAs' => $as,
+            'json' => ['data' => ['type' => 'almanac-schedules', 'id' => $id, 'attributes' => $attributes]],
+        ]));
+
+        $reworded = $patch(4, ['body' => 'Something mod 3 never said']);
+        $this->assertSame(422, $reworded->getStatusCode());
+        $this->assertStringContainsString('only mod or an admin can change', $this->json($reworded)['errors'][0]['detail']);
+        $this->assertSame(422, $patch(4, ['tagIds' => []])->getStatusCode());
+
+        // Pausing is fine; so is the author's own edit, and an admin's.
+        $this->assertSame(200, $patch(4, ['isPaused' => true])->getStatusCode());
+        $this->assertSame(200, $patch(3, ['body' => 'My words'])->getStatusCode());
+        $this->assertSame(200, $patch(1, ['body' => 'Fixed a typo'])->getStatusCode());
+
+        // A schedule posting as the admin's bot is anyone's to edit.
+        $bot = $this->json($this->createSchedule(3, ['authorId' => 10]))['data']['id'];
+        $edit = $this->send($this->request('PATCH', "/api/almanac-schedules/$bot", [
+            'authenticatedAs' => 4,
+            'json' => ['data' => ['type' => 'almanac-schedules', 'id' => $bot, 'attributes' => ['body' => 'Team text']]],
+        ]));
+        $this->assertSame(200, $edit->getStatusCode(), (string) $edit->getBody());
+    }
+
+    #[Test]
+    public function the_last_post_is_named_only_to_those_who_can_see_it(): void
+    {
+        Carbon::setTestNow('2026-12-02 12:00:00');
+        $id = $this->json($this->createSchedule(3, ['authorId' => 10]))['data']['id'];
+        $this->send($this->request('POST', "/api/almanac-schedules/$id/post", ['authenticatedAs' => 3]));
+
+        // The thread is moved afterwards (by an admin, say) to a staff-only tag the moderator can't see.
+        $this->database()->table('tags')->insert(['id' => 6, 'name' => 'Staff', 'slug' => 'staff', 'is_restricted' => true]);
+        $this->database()->table('discussion_tag')->update(['tag_id' => 6]);
+
+        $seen = $this->send($this->request('GET', '/api/discussions/'.$this->database()->table('discussions')->value('id'), ['authenticatedAs' => 3]));
+        $this->assertSame(404, $seen->getStatusCode());
+
+        $schedule = $this->json($this->send($this->request('GET', "/api/almanac-schedules/$id", ['authenticatedAs' => 3])))['data']['attributes'];
+        $this->assertNull($schedule['lastDiscussionTitle']);
+        $this->assertNull($schedule['lastDiscussionSlug']);
+        $run = $this->json($this->send($this->request('GET', '/api/almanac-runs', ['authenticatedAs' => 3])))['data'][0]['attributes'];
+        $this->assertNull($run['discussionSlug']);
+
+        // The admin still sees both.
+        $schedule = $this->json($this->send($this->request('GET', "/api/almanac-schedules/$id", ['authenticatedAs' => 1])))['data']['attributes'];
+        $this->assertSame('Weekly thread: December 2, 2026', $schedule['lastDiscussionTitle']);
+    }
 }

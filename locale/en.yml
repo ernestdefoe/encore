@@ -103,6 +103,7 @@ ernestdefoe-almanac:
     author_not_allowed: "{name} isn't an account moderators can post as. An admin can add it in the extension's settings."
     author_cannot_start: "{name} doesn't have permission to start discussions."
     author_cannot_start_in_tags: "{name} doesn't have permission to start discussions in: {tags}"
+    author_only: "This schedule posts as {name}, so only {name} or an admin can change its title, first post or tags."
     needs_tag: Choose at least one tag.
     tag_missing: One of the chosen tags no longer exists.
     already_posted: This was just posted. Wait a minute before posting it again.

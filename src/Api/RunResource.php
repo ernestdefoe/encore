@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ErnestDefoe\Almanac\Api;
 
 use ErnestDefoe\Almanac\Run;
+use Flarum\Api\Context;
 use Flarum\Api\Endpoint;
 use Flarum\Api\Resource\AbstractDatabaseResource;
 use Flarum\Api\Schema;
@@ -12,6 +13,7 @@ use Flarum\Api\Sort\SortColumn;
 use Flarum\Discussion\Discussion;
 use Flarum\Http\SlugManager;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Tobyz\JsonApiServer\Context as BaseContext;
 
 /**
@@ -50,7 +52,8 @@ class RunResource extends AbstractDatabaseResource
             Endpoint\Index::make()
                 ->authenticated()
                 ->can(ScheduleResource::PERMISSION)
-                ->eagerLoad(['discussion'])
+                // Only a discussion the viewer may see lends the log its link.
+                ->eagerLoadWhere('discussion', fn (BelongsTo $query, Context $context) => $query->whereVisibleTo($context->getActor()))
                 ->defaultSort('-createdAt')
                 ->paginate(20, 50),
         ];
