@@ -210,7 +210,7 @@ class ScheduleResource extends AbstractDatabaseResource
     private function validate(Schedule $schedule, User $actor): void
     {
         $errors = [];
-        
+
         if ($schedule->frequency === 'weekly' && $schedule->weekdayList() === []) {
             $errors['weekdays'] = $this->translator->trans('ernestdefoe-almanac.api.weekdays_required');
         }
