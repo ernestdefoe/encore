@@ -40,6 +40,7 @@ ernestdefoe-encore:
       status_failed: Failed
       status_pending: Posting
       manual: posted by hand
+      scheduled: on schedule
       missed: "{count, plural, one {# missed post skipped} other {# missed posts skipped}}"
       load_more: Load more
     repeat:

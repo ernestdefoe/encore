@@ -231,7 +231,7 @@ export default class SchedulesPage extends Page {
                 </span>
                 <span className="EncoreLog-meta">
                   {humanTime(run.createdAt())}
-                  {run.manual() ? ` · ${text('ernestdefoe-encore.forum.log.manual')}` : ''}
+                  {` · ${text(run.manual() ? 'ernestdefoe-encore.forum.log.manual' : 'ernestdefoe-encore.forum.log.scheduled')}`}
                   {run.missed() ? ` · ${text('ernestdefoe-encore.forum.log.missed', { count: run.missed() })}` : ''}
                 </span>
                 {run.message() ? <span className="EncoreLog-message">{run.message()}</span> : null}
