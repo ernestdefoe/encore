@@ -2,7 +2,7 @@ import app from 'flarum/forum/app';
 import FormModal, { type IFormModalAttrs } from 'flarum/common/components/FormModal';
 import Button from 'flarum/common/components/Button';
 import Select from 'flarum/common/components/Select';
-import Checkbox from 'flarum/common/components/Checkbox';
+import Switch from 'flarum/common/components/Switch';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import classList from 'flarum/common/utils/classList';
 import type Model from 'flarum/common/Model';
@@ -364,9 +364,9 @@ export default class ScheduleModal extends FormModal<Attrs> {
     if (!sticky && !lock) return null;
 
     const box = (key: 'sticky' | 'locked' | 'unstickyPrevious' | 'lockPrevious', label: string) => (
-      <Checkbox state={this.form[key]} onchange={(value: boolean) => this.set(key, value)}>
+      <Switch state={this.form[key]} onchange={(value: boolean) => this.set(key, value)}>
         {t(label)}
-      </Checkbox>
+      </Switch>
     );
 
     return (

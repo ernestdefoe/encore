@@ -25,6 +25,13 @@ export function when(date: Date | null | undefined, timeZone: string): string {
   }
 }
 
+/** "2026-12-11" as the language's medium date: "Dec 11, 2026". */
+export function day(date: string): string {
+  const [y, mo, d] = date.split('-').map(Number);
+  if (!y || !mo || !d) return date;
+  return new Date(Date.UTC(y, mo - 1, d)).toLocaleDateString(locale(), { dateStyle: 'medium', timeZone: 'UTC' });
+}
+
 /** ISO day 1..7 (Monday first) as the language's short weekday name. */
 export function weekdayName(day: number, style: 'short' | 'long' = 'short'): string {
   // 1 January 2024 was a Monday.
@@ -74,7 +81,7 @@ export function describe(rule: Rule): string {
     case 'interval':
       return text('ernestdefoe-almanac.forum.repeat.summary_interval', { count: rule.intervalDays ?? 1, time });
     default:
-      return text('ernestdefoe-almanac.forum.repeat.summary_once', { date: rule.startsOn, time });
+      return text('ernestdefoe-almanac.forum.repeat.summary_once', { date: day(rule.startsOn), time });
   }
 }
 

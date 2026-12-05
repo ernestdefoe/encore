@@ -75,7 +75,7 @@ ernestdefoe-almanac:
       ends_label: Ends
       ends_never: Never
       ends_date: On a date
-      ends_count: After a number of posts
+      ends_count: After X posts
       ends_on_label: Last date
       max_runs_label: Number of posts
       options_legend: When it posts
