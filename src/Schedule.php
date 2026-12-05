@@ -81,7 +81,6 @@ class Schedule extends AbstractModel
         'updated_at' => 'datetime',
     ];
 
-
     /** @return BelongsTo<User, $this> */
     public function author(): BelongsTo
     {
@@ -93,7 +92,6 @@ class Schedule extends AbstractModel
     {
         return $this->belongsTo(Discussion::class, 'last_discussion_id');
     }
-
 
     /** @return list<int> */
     public function tagIds(): array
