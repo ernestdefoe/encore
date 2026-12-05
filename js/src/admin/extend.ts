@@ -6,29 +6,29 @@ export default [
   new Extend.Admin()
     .setting(
       () => ({
-        setting: 'ernestdefoe-almanac.authors',
+        setting: 'ernestdefoe-encore.authors',
         type: 'text',
-        label: app.translator.trans('ernestdefoe-almanac.admin.settings.authors'),
-        help: app.translator.trans('ernestdefoe-almanac.admin.settings.authors_help'),
+        label: app.translator.trans('ernestdefoe-encore.admin.settings.authors'),
+        help: app.translator.trans('ernestdefoe-encore.admin.settings.authors_help'),
         placeholder: 'forumbot',
       }),
       100
     )
     .setting(
       () => ({
-        setting: 'ernestdefoe-almanac.timezone',
+        setting: 'ernestdefoe-encore.timezone',
         type: 'text',
-        label: app.translator.trans('ernestdefoe-almanac.admin.settings.timezone'),
-        help: app.translator.trans('ernestdefoe-almanac.admin.settings.timezone_help'),
+        label: app.translator.trans('ernestdefoe-encore.admin.settings.timezone'),
+        help: app.translator.trans('ernestdefoe-encore.admin.settings.timezone_help'),
         placeholder: 'America/New_York',
       }),
       90
     )
     .permission(
       () => ({
-        permission: 'ernestdefoe-almanac.manage',
+        permission: 'ernestdefoe-encore.manage',
         icon: 'fas fa-calendar-alt',
-        label: app.translator.trans('ernestdefoe-almanac.admin.permissions.manage'),
+        label: app.translator.trans('ernestdefoe-encore.admin.permissions.manage'),
       }),
       'moderate',
       50

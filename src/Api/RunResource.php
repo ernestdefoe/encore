@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace ErnestDefoe\Almanac\Api;
+namespace ErnestDefoe\Encore\Api;
 
-use ErnestDefoe\Almanac\Run;
+use ErnestDefoe\Encore\Run;
 use Flarum\Api\Context;
 use Flarum\Api\Endpoint;
 use Flarum\Api\Resource\AbstractDatabaseResource;
@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Tobyz\JsonApiServer\Context as BaseContext;
 
 /**
- * The `almanac-runs` type: the run log, newest first, read-only, for schedule managers.
+ * The `encore-runs` type: the run log, newest first, read-only, for schedule managers.
  *
  * @extends AbstractDatabaseResource<Run>
  */
@@ -29,7 +29,7 @@ class RunResource extends AbstractDatabaseResource
 
     public function type(): string
     {
-        return 'almanac-runs';
+        return 'encore-runs';
     }
 
     public function model(): string

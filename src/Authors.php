@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace ErnestDefoe\Almanac;
+namespace ErnestDefoe\Encore;
 
-use ErnestDefoe\Almanac\Tags\TagRules;
+use ErnestDefoe\Encore\Tags\TagRules;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
 use Illuminate\Support\Collection;
@@ -66,7 +66,7 @@ class Authors
         $account = ['name' => $author->display_name];
 
         if (! $author->can('startDiscussion')) {
-            return $this->translator->trans('ernestdefoe-almanac.api.author_cannot_start', $account);
+            return $this->translator->trans('ernestdefoe-encore.api.author_cannot_start', $account);
         }
 
         return $this->tags->problem($author, $tagIds);
@@ -75,7 +75,7 @@ class Authors
     /** @return list<string> */
     private function names(): array
     {
-        $raw = $this->settings->get('ernestdefoe-almanac.authors');
+        $raw = $this->settings->get('ernestdefoe-encore.authors');
 
         $parts = preg_split('/[\s,]+/', is_string($raw) ? $raw : '');
 

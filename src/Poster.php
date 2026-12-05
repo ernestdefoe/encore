@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace ErnestDefoe\Almanac;
+namespace ErnestDefoe\Encore;
 
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
-use ErnestDefoe\Almanac\Event\Posted;
-use ErnestDefoe\Almanac\Tags\TagRules;
+use ErnestDefoe\Encore\Event\Posted;
+use ErnestDefoe\Encore\Tags\TagRules;
 use Flarum\Api\JsonApi;
 use Flarum\Api\Resource\DiscussionResource;
 use Flarum\Discussion\Discussion;
@@ -98,7 +98,7 @@ class Poster
 
         $schedule->last_error = $run->message;
         $schedule->save();
-        $this->log->warning('[almanac] schedule '.$schedule->id.' slot '.$run->slot_key.' not posted: '.$message);
+        $this->log->warning('[encore] schedule '.$schedule->id.' slot '.$run->slot_key.' not posted: '.$message);
 
         return $run;
     }
@@ -130,11 +130,11 @@ class Poster
     {
         $author = $schedule->author_id !== null ? User::query()->find($schedule->author_id) : null;
         if (! $author instanceof User) {
-            throw new ValidationException(['author' => $this->translator->trans('ernestdefoe-almanac.api.author_gone')]);
+            throw new ValidationException(['author' => $this->translator->trans('ernestdefoe-encore.api.author_gone')]);
         }
 
         if (! $this->authors->allows($schedule->user_id, (int) $author->id)) {
-            throw new ValidationException(['author' => $this->translator->trans('ernestdefoe-almanac.api.author_not_allowed', ['name' => $author->display_name])]);
+            throw new ValidationException(['author' => $this->translator->trans('ernestdefoe-encore.api.author_not_allowed', ['name' => $author->display_name])]);
         }
 
         $tagIds = $schedule->tagIds();

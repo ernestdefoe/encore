@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace ErnestDefoe\Almanac\Api;
+namespace ErnestDefoe\Encore\Api;
 
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
-use ErnestDefoe\Almanac\Authors;
-use ErnestDefoe\Almanac\Poster;
-use ErnestDefoe\Almanac\Recurrence;
-use ErnestDefoe\Almanac\Run;
-use ErnestDefoe\Almanac\Schedule;
-use ErnestDefoe\Almanac\Template;
+use ErnestDefoe\Encore\Authors;
+use ErnestDefoe\Encore\Poster;
+use ErnestDefoe\Encore\Recurrence;
+use ErnestDefoe\Encore\Run;
+use ErnestDefoe\Encore\Schedule;
+use ErnestDefoe\Encore\Template;
 use Flarum\Api\Context;
 use Flarum\Api\Endpoint;
 use Flarum\Api\Resource\AbstractDatabaseResource;
@@ -30,18 +30,18 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use Tobyz\JsonApiServer\Context as BaseContext;
 
 /**
- * The `almanac-schedules` type, for members with "Manage scheduled discussions".
+ * The `encore-schedules` type, for members with "Manage scheduled discussions".
  *
- * GET/POST          /api/almanac-schedules
- * GET/PATCH/DELETE  /api/almanac-schedules/{id}
- * POST              /api/almanac-schedules/preview    {data.attributes} → the next slot, rendered
- * POST              /api/almanac-schedules/{id}/post  post now (its own slot, never a scheduled one)
+ * GET/POST          /api/encore-schedules
+ * GET/PATCH/DELETE  /api/encore-schedules/{id}
+ * POST              /api/encore-schedules/preview    {data.attributes} → the next slot, rendered
+ * POST              /api/encore-schedules/{id}/post  post now (its own slot, never a scheduled one)
  *
  * @extends AbstractDatabaseResource<Schedule>
  */
 class ScheduleResource extends AbstractDatabaseResource
 {
-    public const PERMISSION = 'ernestdefoe-almanac.manage';
+    public const PERMISSION = 'ernestdefoe-encore.manage';
 
     public function __construct(
         private readonly Recurrence $recurrence,
@@ -56,7 +56,7 @@ class ScheduleResource extends AbstractDatabaseResource
 
     public function type(): string
     {
-        return 'almanac-schedules';
+        return 'encore-schedules';
     }
 
     public function model(): string
@@ -126,7 +126,7 @@ class ScheduleResource extends AbstractDatabaseResource
             Schema\Str::make('body')->requiredOnCreate()->writable()->minLength(1)->maxLength(Schedule::BODY_MAX),
             Schema\Arr::make('tagIds')
                 ->writable()
-                ->rule(fn () => fn (string $attribute, mixed $value, \Closure $fail) => $this->intList($value, 1, PHP_INT_MAX, 20) ?? $fail($this->translator->trans('ernestdefoe-almanac.api.invalid_tags')))
+                ->rule(fn () => fn (string $attribute, mixed $value, \Closure $fail) => $this->intList($value, 1, PHP_INT_MAX, 20) ?? $fail($this->translator->trans('ernestdefoe-encore.api.invalid_tags')))
                 ->get(fn (Schedule $schedule): array => $schedule->tagIds())
                 ->set(function (Schedule $schedule, mixed $value): void {
                     $schedule->tag_ids = (string) json_encode($this->intList($value, 1, PHP_INT_MAX, 20) ?? []);
@@ -135,7 +135,7 @@ class ScheduleResource extends AbstractDatabaseResource
             Schema\Integer::make('intervalDays')->writable()->nullable()->min(1)->max(Schedule::INTERVAL_MAX),
             Schema\Arr::make('weekdays')
                 ->writable()
-                ->rule(fn () => fn (string $attribute, mixed $value, \Closure $fail) => $this->intList($value, 1, 7, 7) ?? $fail($this->translator->trans('ernestdefoe-almanac.api.invalid_weekdays')))
+                ->rule(fn () => fn (string $attribute, mixed $value, \Closure $fail) => $this->intList($value, 1, 7, 7) ?? $fail($this->translator->trans('ernestdefoe-encore.api.invalid_weekdays')))
                 ->get(fn (Schedule $schedule): array => $schedule->weekdayList())
                 ->set(function (Schedule $schedule, mixed $value): void {
                     $days = $this->intList($value, 1, 7, 7) ?? [];
@@ -148,7 +148,7 @@ class ScheduleResource extends AbstractDatabaseResource
                 ->requiredOnCreate()
                 ->writable()
                 ->maxLength(64)
-                ->rule(fn () => fn (string $attribute, mixed $value, \Closure $fail) => is_string($value) && Recurrence::validTimezone($value) ? null : $fail($this->translator->trans('ernestdefoe-almanac.api.invalid_timezone'))),
+                ->rule(fn () => fn (string $attribute, mixed $value, \Closure $fail) => is_string($value) && Recurrence::validTimezone($value) ? null : $fail($this->translator->trans('ernestdefoe-encore.api.invalid_timezone'))),
             Schema\Date::make('startsOn')->requiredOnCreate()->writable(),
             Schema\Date::make('endsOn')->writable()->nullable(),
             Schema\Integer::make('maxRuns')->writable()->nullable()->min(1)->max(100000),
@@ -222,17 +222,17 @@ class ScheduleResource extends AbstractDatabaseResource
         $errors = [];
 
         if ($schedule->frequency === 'weekly' && $schedule->weekdayList() === []) {
-            $errors['weekdays'] = $this->translator->trans('ernestdefoe-almanac.api.weekdays_required');
+            $errors['weekdays'] = $this->translator->trans('ernestdefoe-encore.api.weekdays_required');
         }
         if ($schedule->frequency === 'monthly' && $schedule->month_day === null) {
-            $errors['monthDay'] = $this->translator->trans('ernestdefoe-almanac.api.month_day_required');
+            $errors['monthDay'] = $this->translator->trans('ernestdefoe-encore.api.month_day_required');
         }
         if ($schedule->frequency === 'interval' && $schedule->interval_days === null) {
-            $errors['intervalDays'] = $this->translator->trans('ernestdefoe-almanac.api.interval_required');
+            $errors['intervalDays'] = $this->translator->trans('ernestdefoe-encore.api.interval_required');
         }
 
         if ($schedule->ends_on !== null && $schedule->ends_on->lessThan($schedule->starts_on)) {
-            $errors['endsOn'] = $this->translator->trans('ernestdefoe-almanac.api.ends_before_start');
+            $errors['endsOn'] = $this->translator->trans('ernestdefoe-encore.api.ends_before_start');
         }
 
         // A schedule that posts as another moderator (not one of the admin's accounts) says what
@@ -240,7 +240,7 @@ class ScheduleResource extends AbstractDatabaseResource
         if ($schedule->exists && $schedule->isDirty(['title', 'body', 'tag_ids']) && ! $actor->isAdmin()
             && $schedule->author_id !== null && $schedule->author_id !== (int) $actor->id
             && ! $this->authors->allows(null, $schedule->author_id)) {
-            $errors['authorId'] = $this->translator->trans('ernestdefoe-almanac.api.author_only', ['name' => (string) User::query()->find($schedule->author_id)?->display_name]);
+            $errors['authorId'] = $this->translator->trans('ernestdefoe-encore.api.author_only', ['name' => (string) User::query()->find($schedule->author_id)?->display_name]);
         }
 
         // Choosing the author or the tags checks the author can post there; pausing never does.
@@ -257,11 +257,11 @@ class ScheduleResource extends AbstractDatabaseResource
     {
         $author = $schedule->author_id !== null ? User::query()->find($schedule->author_id) : null;
         if (! $author instanceof User) {
-            return $this->translator->trans('ernestdefoe-almanac.api.author_gone');
+            return $this->translator->trans('ernestdefoe-encore.api.author_gone');
         }
 
         if ((int) $author->id !== (int) $actor->id && ! $this->authors->allows($schedule->user_id, (int) $author->id)) {
-            return $this->translator->trans('ernestdefoe-almanac.api.author_not_allowed', ['name' => $author->display_name]);
+            return $this->translator->trans('ernestdefoe-encore.api.author_not_allowed', ['name' => $author->display_name]);
         }
 
         return $this->authors->problem($author, $schedule->tagIds());
@@ -341,7 +341,7 @@ class ScheduleResource extends AbstractDatabaseResource
 
         $run = $this->poster->post($schedule, Carbon::now(), 0, true);
         if ($run === null) {
-            throw new ValidationException(['schedule' => $this->translator->trans('ernestdefoe-almanac.api.already_posted')]);
+            throw new ValidationException(['schedule' => $this->translator->trans('ernestdefoe-encore.api.already_posted')]);
         }
 
         if ($run->status === Run::FAILED) {

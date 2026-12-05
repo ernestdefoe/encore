@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace ErnestDefoe\Almanac\Tests\integration;
+namespace ErnestDefoe\Encore\Tests\integration;
 
 use Carbon\Carbon;
-use ErnestDefoe\Almanac\Schedule;
+use ErnestDefoe\Encore\Schedule;
 use Flarum\Locale\LocaleManager;
 use Flarum\Testing\integration\RetrievesAuthorizedUsers;
 use Flarum\Testing\integration\TestCase;
@@ -15,7 +15,7 @@ use Psr\Http\Message\ResponseInterface;
  * Users: 1 admin, 2 member, 3 moderator (may manage schedules), 10 "forumbot" (a member).
  * Tag 5 "Weekly" is open to members.
  */
-abstract class AlmanacTestCase extends TestCase
+abstract class EncoreTestCase extends TestCase
 {
     use RetrievesAuthorizedUsers;
 
@@ -23,7 +23,7 @@ abstract class AlmanacTestCase extends TestCase
     {
         parent::setUp();
 
-        $this->extension('flarum-tags', 'flarum-sticky', 'flarum-lock', 'ernestdefoe-almanac');
+        $this->extension('flarum-tags', 'flarum-sticky', 'flarum-lock', 'ernestdefoe-encore');
         $this->prepareDatabase([
             'users' => [
                 $this->normalUser(),
@@ -33,7 +33,7 @@ abstract class AlmanacTestCase extends TestCase
             'group_user' => [['user_id' => 3, 'group_id' => 4]],
             'tags' => [['id' => 5, 'name' => 'Weekly', 'slug' => 'weekly', 'position' => 0]],
         ]);
-        $this->setting('ernestdefoe-almanac.authors', 'forumbot');
+        $this->setting('ernestdefoe-encore.authors', 'forumbot');
     }
 
     protected function tearDown(): void
@@ -51,9 +51,9 @@ abstract class AlmanacTestCase extends TestCase
     /** @param array<string, mixed> $attributes */
     protected function createSchedule(int $as, array $attributes): ResponseInterface
     {
-        return $this->send($this->request('POST', '/api/almanac-schedules', [
+        return $this->send($this->request('POST', '/api/encore-schedules', [
             'authenticatedAs' => $as,
-            'json' => ['data' => ['type' => 'almanac-schedules', 'attributes' => $attributes + [
+            'json' => ['data' => ['type' => 'encore-schedules', 'attributes' => $attributes + [
                 'title' => 'Weekly thread: {date}',
                 'body' => 'Week {week}. Post #{count}.',
                 'frequency' => 'weekly',

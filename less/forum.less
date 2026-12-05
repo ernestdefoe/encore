@@ -1,6 +1,6 @@
 // Every colour comes from Flarum 2's CSS properties, so themes, dark mode and a coloured header
 // carry over. Link-like text is prefixed with html:not(#x-hi) to beat themes that recolour links.
-.AlmanacPage {
+.EncorePage {
   color: var(--text-color);
 
   &-header {
@@ -32,13 +32,13 @@
   }
 }
 
-.AlmanacList {
+.EncoreList {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.AlmanacCard {
+.EncoreCard {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 20px;
@@ -121,7 +121,7 @@
   }
 }
 
-.AlmanacBadge {
+.EncoreBadge {
   display: inline-block;
   margin-left: 8px;
   padding: 1px 8px;
@@ -133,7 +133,7 @@
   color: var(--control-color);
 }
 
-.AlmanacLog {
+.EncoreLog {
   &-list {
     list-style: none;
     margin: 0 0 12px;
@@ -173,25 +173,38 @@
   }
 }
 
-.AlmanacStatus {
+.EncoreStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   flex: 0 0 auto;
-  padding: 1px 8px;
-  border-radius: 10px;
+  padding: 2px 10px;
+  border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
+  line-height: 18px;
   background: var(--control-bg);
   color: var(--control-color);
 
-  &--posted {
-    box-shadow: inset 3px 0 0 #3a9a6a;
+  // A status dot instead of a coloured edge: an inset edge on a rounded pill reads lopsided.
+  &::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--muted-color);
   }
 
-  &--failed {
-    box-shadow: inset 3px 0 0 #d83e3e;
+  &--posted::before {
+    background: #3a9a6a;
+  }
+
+  &--failed::before {
+    background: #d83e3e;
   }
 }
 
-.AlmanacModal {
+.EncoreModal {
   &-body {
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
@@ -266,7 +279,7 @@
   }
 }
 
-.AlmanacChip {
+.EncoreChip {
   padding: 5px 12px;
   border-radius: 16px;
   border: 1px solid var(--control-bg);
@@ -287,7 +300,7 @@
   }
 }
 
-.AlmanacPreview {
+.EncorePreview {
   min-width: 0;
   align-self: start;
   padding: 14px;

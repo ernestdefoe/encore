@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace ErnestDefoe\Almanac;
+namespace ErnestDefoe\Encore;
 
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -59,7 +59,7 @@ class Runner
             [$slot, $missed] = $latest;
 
             if ($missed > 0) {
-                $this->log->info('[almanac] schedule '.$schedule->id.' missed '.$missed.' slot(s) while the scheduler was down; posting only '.$slot->toIso8601String());
+                $this->log->info('[encore] schedule '.$schedule->id.' missed '.$missed.' slot(s) while the scheduler was down; posting only '.$slot->toIso8601String());
             }
 
             $run = $this->poster->post($schedule, $slot, $missed);
@@ -110,7 +110,7 @@ class Runner
                 }
             } else {
                 $run->status = Run::FAILED;
-                $run->message = $this->translator->trans('ernestdefoe-almanac.api.interrupted');
+                $run->message = $this->translator->trans('ernestdefoe-encore.api.interrupted');
             }
             $run->save();
         }

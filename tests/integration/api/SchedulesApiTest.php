@@ -2,40 +2,40 @@
 
 declare(strict_types=1);
 
-namespace ErnestDefoe\Almanac\Tests\integration\api;
+namespace ErnestDefoe\Encore\Tests\integration\api;
 
 use Carbon\Carbon;
-use ErnestDefoe\Almanac\Tests\integration\AlmanacTestCase;
+use ErnestDefoe\Encore\Tests\integration\EncoreTestCase;
 use PHPUnit\Framework\Attributes\Test;
 
-class SchedulesApiTest extends AlmanacTestCase
+class SchedulesApiTest extends EncoreTestCase
 {
     #[Test]
     public function only_schedule_managers_see_or_change_schedules(): void
     {
-        $this->assertSame(403, $this->send($this->request('GET', '/api/almanac-schedules', ['authenticatedAs' => 2]))->getStatusCode());
+        $this->assertSame(403, $this->send($this->request('GET', '/api/encore-schedules', ['authenticatedAs' => 2]))->getStatusCode());
         $this->assertSame(403, $this->createSchedule(2, [])->getStatusCode());
-        $this->assertSame(401, $this->send($this->request('GET', '/api/almanac-runs'))->getStatusCode());
+        $this->assertSame(401, $this->send($this->request('GET', '/api/encore-runs'))->getStatusCode());
 
         $created = $this->createSchedule(3, []);
         $this->assertSame(201, $created->getStatusCode(), (string) $created->getBody());
         $id = $this->json($created)['data']['id'];
 
-        foreach (['GET' => "/api/almanac-schedules/$id", 'PATCH' => "/api/almanac-schedules/$id", 'DELETE' => "/api/almanac-schedules/$id"] as $method => $path) {
-            $response = $this->send($this->request($method, $path, ['authenticatedAs' => 2, 'json' => ['data' => ['type' => 'almanac-schedules', 'id' => $id, 'attributes' => ['isPaused' => true]]]]));
+        foreach (['GET' => "/api/encore-schedules/$id", 'PATCH' => "/api/encore-schedules/$id", 'DELETE' => "/api/encore-schedules/$id"] as $method => $path) {
+            $response = $this->send($this->request($method, $path, ['authenticatedAs' => 2, 'json' => ['data' => ['type' => 'encore-schedules', 'id' => $id, 'attributes' => ['isPaused' => true]]]]));
             $this->assertContains($response->getStatusCode(), [403, 404], "$method $path");
         }
-        $this->assertContains($this->send($this->request('POST', "/api/almanac-schedules/$id/post", ['authenticatedAs' => 2]))->getStatusCode(), [403, 404]);
+        $this->assertContains($this->send($this->request('POST', "/api/encore-schedules/$id/post", ['authenticatedAs' => 2]))->getStatusCode(), [403, 404]);
         $this->assertSame(0, $this->database()->table('discussions')->count());
-        $this->assertSame(403, $this->send($this->request('POST', '/api/almanac-schedules/preview', ['authenticatedAs' => 2, 'json' => ['data' => ['attributes' => []]]]))->getStatusCode());
+        $this->assertSame(403, $this->send($this->request('POST', '/api/encore-schedules/preview', ['authenticatedAs' => 2, 'json' => ['data' => ['attributes' => []]]]))->getStatusCode());
 
         $forum = $this->json($this->send($this->request('GET', '/api', ['authenticatedAs' => 2])));
-        $this->assertFalse($forum['data']['attributes']['almanacCanManage']);
-        $this->assertArrayNotHasKey('almanacAuthors', $forum['data']['attributes']);
+        $this->assertFalse($forum['data']['attributes']['encoreCanManage']);
+        $this->assertArrayNotHasKey('encoreAuthors', $forum['data']['attributes']);
 
         $forum = $this->json($this->send($this->request('GET', '/api', ['authenticatedAs' => 3])));
-        $this->assertTrue($forum['data']['attributes']['almanacCanManage']);
-        $this->assertSame([['id' => 10, 'name' => 'forumbot']], $forum['data']['attributes']['almanacAuthors']);
+        $this->assertTrue($forum['data']['attributes']['encoreCanManage']);
+        $this->assertSame([['id' => 10, 'name' => 'forumbot']], $forum['data']['attributes']['encoreAuthors']);
     }
 
     #[Test]
@@ -84,7 +84,7 @@ class SchedulesApiTest extends AlmanacTestCase
     {
         Carbon::setTestNow('2026-12-02 12:00:00');
 
-        $response = $this->send($this->request('POST', '/api/almanac-schedules/preview', [
+        $response = $this->send($this->request('POST', '/api/encore-schedules/preview', [
             'authenticatedAs' => 3,
             'json' => ['data' => ['attributes' => [
                 'title' => '{weekday} thread #{count}',
@@ -103,7 +103,7 @@ class SchedulesApiTest extends AlmanacTestCase
         $this->assertSame('Week 49', strip_tags($data['bodyHtml']));
         $this->assertSame('2026-12-04T09:00:00+00:00', $data['nextRunAt']);
         $this->assertSame('2026-12-11T09:00:00+00:00', $data['following'][0]);
-        $this->assertSame(0, $this->database()->table('almanac_schedules')->count());
+        $this->assertSame(0, $this->database()->table('encore_schedules')->count());
     }
 
     #[Test]
@@ -113,7 +113,7 @@ class SchedulesApiTest extends AlmanacTestCase
         Carbon::setTestNow('2026-12-02 12:00:00');
         $id = $this->json($this->createSchedule(3, ['authorId' => 10]))['data']['id'];
 
-        $post = $this->send($this->request('POST', "/api/almanac-schedules/$id/post", ['authenticatedAs' => 3]));
+        $post = $this->send($this->request('POST', "/api/encore-schedules/$id/post", ['authenticatedAs' => 3]));
         $this->assertSame(200, $post->getStatusCode(), (string) $post->getBody());
         $discussionId = $this->json($post)['data']['discussionId'];
 
@@ -124,17 +124,17 @@ class SchedulesApiTest extends AlmanacTestCase
         $this->assertSame([5], $this->database()->table('discussion_tag')->where('discussion_id', $discussionId)->pluck('tag_id')->map(fn ($id) => (int) $id)->all());
 
         // A double click: the same minute is refused, nothing more is posted.
-        $again = $this->send($this->request('POST', "/api/almanac-schedules/$id/post", ['authenticatedAs' => 3]));
+        $again = $this->send($this->request('POST', "/api/encore-schedules/$id/post", ['authenticatedAs' => 3]));
         $this->assertSame(422, $again->getStatusCode());
         $this->assertSame(1, $this->database()->table('discussions')->count());
 
-        $schedule = $this->json($this->send($this->request('GET', "/api/almanac-schedules/$id", ['authenticatedAs' => 3])))['data']['attributes'];
+        $schedule = $this->json($this->send($this->request('GET', "/api/encore-schedules/$id", ['authenticatedAs' => 3])))['data']['attributes'];
         $this->assertSame(1, $schedule['runCount']);
         $this->assertSame('2026-12-04T09:00:00+00:00', $schedule['nextRunAt']);
         $this->assertSame('Weekly thread: December 2, 2026', $schedule['lastDiscussionTitle']);
         $this->assertSame($discussionId.'-weekly-thread-december-2-2026', $schedule['lastDiscussionSlug']);
 
-        $runs = $this->json($this->send($this->request('GET', '/api/almanac-runs', ['authenticatedAs' => 3])))['data'];
+        $runs = $this->json($this->send($this->request('GET', '/api/encore-runs', ['authenticatedAs' => 3])))['data'];
         $this->assertSame(['posted'], array_column(array_column($runs, 'attributes'), 'status'));
         $this->assertTrue($runs[0]['attributes']['manual']);
     }
@@ -146,11 +146,11 @@ class SchedulesApiTest extends AlmanacTestCase
         $id = $this->json($this->createSchedule(3, ['authorId' => 10]))['data']['id'];
 
         // The admin takes the bot off the list; the moderator can still pause the schedule.
-        $this->database()->table('settings')->where('key', 'ernestdefoe-almanac.authors')->update(['value' => '']);
+        $this->database()->table('settings')->where('key', 'ernestdefoe-encore.authors')->update(['value' => '']);
 
-        $pause = $this->send($this->request('PATCH', "/api/almanac-schedules/$id", [
+        $pause = $this->send($this->request('PATCH', "/api/encore-schedules/$id", [
             'authenticatedAs' => 3,
-            'json' => ['data' => ['type' => 'almanac-schedules', 'id' => $id, 'attributes' => ['isPaused' => true]]],
+            'json' => ['data' => ['type' => 'encore-schedules', 'id' => $id, 'attributes' => ['isPaused' => true]]],
         ]));
         $this->assertSame(200, $pause->getStatusCode(), (string) $pause->getBody());
         $this->assertTrue($this->json($pause)['data']['attributes']['isPaused']);
@@ -165,9 +165,9 @@ class SchedulesApiTest extends AlmanacTestCase
 
         // Moderator 3's own schedule, posting as moderator 3.
         $id = $this->json($this->createSchedule(3, []))['data']['id'];
-        $patch = fn (int $as, array $attributes) => $this->send($this->request('PATCH', "/api/almanac-schedules/$id", [
+        $patch = fn (int $as, array $attributes) => $this->send($this->request('PATCH', "/api/encore-schedules/$id", [
             'authenticatedAs' => $as,
-            'json' => ['data' => ['type' => 'almanac-schedules', 'id' => $id, 'attributes' => $attributes]],
+            'json' => ['data' => ['type' => 'encore-schedules', 'id' => $id, 'attributes' => $attributes]],
         ]));
 
         $reworded = $patch(4, ['body' => 'Something mod 3 never said']);
@@ -182,9 +182,9 @@ class SchedulesApiTest extends AlmanacTestCase
 
         // A schedule posting as the admin's bot is anyone's to edit.
         $bot = $this->json($this->createSchedule(3, ['authorId' => 10]))['data']['id'];
-        $edit = $this->send($this->request('PATCH', "/api/almanac-schedules/$bot", [
+        $edit = $this->send($this->request('PATCH', "/api/encore-schedules/$bot", [
             'authenticatedAs' => 4,
-            'json' => ['data' => ['type' => 'almanac-schedules', 'id' => $bot, 'attributes' => ['body' => 'Team text']]],
+            'json' => ['data' => ['type' => 'encore-schedules', 'id' => $bot, 'attributes' => ['body' => 'Team text']]],
         ]));
         $this->assertSame(200, $edit->getStatusCode(), (string) $edit->getBody());
     }
@@ -194,7 +194,7 @@ class SchedulesApiTest extends AlmanacTestCase
     {
         Carbon::setTestNow('2026-12-02 12:00:00');
         $id = $this->json($this->createSchedule(3, ['authorId' => 10]))['data']['id'];
-        $this->send($this->request('POST', "/api/almanac-schedules/$id/post", ['authenticatedAs' => 3]));
+        $this->send($this->request('POST', "/api/encore-schedules/$id/post", ['authenticatedAs' => 3]));
 
         // The thread is moved afterwards (by an admin, say) to a staff-only tag the moderator can't see.
         $this->database()->table('tags')->insert(['id' => 6, 'name' => 'Staff', 'slug' => 'staff', 'is_restricted' => true]);
@@ -203,14 +203,14 @@ class SchedulesApiTest extends AlmanacTestCase
         $seen = $this->send($this->request('GET', '/api/discussions/'.$this->database()->table('discussions')->value('id'), ['authenticatedAs' => 3]));
         $this->assertSame(404, $seen->getStatusCode());
 
-        $schedule = $this->json($this->send($this->request('GET', "/api/almanac-schedules/$id", ['authenticatedAs' => 3])))['data']['attributes'];
+        $schedule = $this->json($this->send($this->request('GET', "/api/encore-schedules/$id", ['authenticatedAs' => 3])))['data']['attributes'];
         $this->assertNull($schedule['lastDiscussionTitle']);
         $this->assertNull($schedule['lastDiscussionSlug']);
-        $run = $this->json($this->send($this->request('GET', '/api/almanac-runs', ['authenticatedAs' => 3])))['data'][0]['attributes'];
+        $run = $this->json($this->send($this->request('GET', '/api/encore-runs', ['authenticatedAs' => 3])))['data'][0]['attributes'];
         $this->assertNull($run['discussionSlug']);
 
         // The admin still sees both.
-        $schedule = $this->json($this->send($this->request('GET', "/api/almanac-schedules/$id", ['authenticatedAs' => 1])))['data']['attributes'];
+        $schedule = $this->json($this->send($this->request('GET', "/api/encore-schedules/$id", ['authenticatedAs' => 1])))['data']['attributes'];
         $this->assertSame('Weekly thread: December 2, 2026', $schedule['lastDiscussionTitle']);
     }
 }

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace ErnestDefoe\Almanac;
+namespace ErnestDefoe\Encore;
 
-use ErnestDefoe\Almanac\Tags\NoTags;
-use ErnestDefoe\Almanac\Tags\TagRules;
+use ErnestDefoe\Encore\Tags\NoTags;
+use ErnestDefoe\Encore\Tags\TagRules;
 use Flarum\Foundation\AbstractServiceProvider;
 
 /** Defaults the integrations replace while their extensions are enabled. */
-class AlmanacServiceProvider extends AbstractServiceProvider
+class EncoreServiceProvider extends AbstractServiceProvider
 {
     public function register(): void
     {

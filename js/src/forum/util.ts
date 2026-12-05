@@ -48,7 +48,7 @@ export function timezones(): string[] {
 
 /** The browser's timezone, or the admin's forum default when set. */
 export function defaultTimezone(): string {
-  const forum = app.forum.attribute<string | null>('almanacTimezone');
+  const forum = app.forum.attribute<string | null>('encoreTimezone');
   if (forum) return forum;
 
   try {
@@ -73,15 +73,15 @@ export function describe(rule: Rule): string {
 
   switch (rule.frequency) {
     case 'daily':
-      return text('ernestdefoe-almanac.forum.repeat.summary_daily', { time });
+      return text('ernestdefoe-encore.forum.repeat.summary_daily', { time });
     case 'weekly':
-      return text('ernestdefoe-almanac.forum.repeat.summary_weekly', { days: rule.weekdays.map((day) => weekdayName(day)).join(', '), time });
+      return text('ernestdefoe-encore.forum.repeat.summary_weekly', { days: rule.weekdays.map((day) => weekdayName(day)).join(', '), time });
     case 'monthly':
-      return text('ernestdefoe-almanac.forum.repeat.summary_monthly', { day: rule.monthDay ?? 1, time });
+      return text('ernestdefoe-encore.forum.repeat.summary_monthly', { day: rule.monthDay ?? 1, time });
     case 'interval':
-      return text('ernestdefoe-almanac.forum.repeat.summary_interval', { count: rule.intervalDays ?? 1, time });
+      return text('ernestdefoe-encore.forum.repeat.summary_interval', { count: rule.intervalDays ?? 1, time });
     default:
-      return text('ernestdefoe-almanac.forum.repeat.summary_once', { date: day(rule.startsOn), time });
+      return text('ernestdefoe-encore.forum.repeat.summary_once', { date: day(rule.startsOn), time });
   }
 }
 

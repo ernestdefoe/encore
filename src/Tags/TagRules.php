@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace ErnestDefoe\Almanac\Tags;
+namespace ErnestDefoe\Encore\Tags;
 
 use Flarum\User\User;
 

@@ -1,5 +1,5 @@
 {
-    "name": "ernestdefoe/almanac",
+    "name": "ernestdefoe/encore",
     "description": "Discussions that post themselves on a schedule: weekly threads, daily check-ins, one-off announcements, posted as a moderator or a bot.",
     "keywords": [
         "flarum",
@@ -46,17 +46,17 @@
     ],
     "autoload": {
         "psr-4": {
-            "ErnestDefoe\\Almanac\\": "src/"
+            "ErnestDefoe\\Encore\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "ErnestDefoe\\Almanac\\Tests\\": "tests/"
+            "ErnestDefoe\\Encore\\Tests\\": "tests/"
         }
     },
     "extra": {
         "flarum-extension": {
-            "title": "Almanac",
+            "title": "Encore",
             "category": "feature",
             "icon": {
                 "name": "fas fa-calendar-alt",

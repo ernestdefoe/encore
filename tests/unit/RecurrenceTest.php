@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace ErnestDefoe\Almanac\Tests\unit;
+namespace ErnestDefoe\Encore\Tests\unit;
 
 use Carbon\CarbonImmutable;
-use ErnestDefoe\Almanac\Recurrence;
-use ErnestDefoe\Almanac\Schedule;
-use ErnestDefoe\Almanac\Template;
+use ErnestDefoe\Encore\Recurrence;
+use ErnestDefoe\Encore\Schedule;
+use ErnestDefoe\Encore\Template;
 use Flarum\Settings\SettingsRepositoryInterface;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;

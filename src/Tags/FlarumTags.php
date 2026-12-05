@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace ErnestDefoe\Almanac\Tags;
+namespace ErnestDefoe\Encore\Tags;
 
 use Flarum\Tags\Tag;
 use Flarum\User\User;
@@ -24,19 +24,19 @@ class FlarumTags implements TagRules
     {
         // A member's new discussion must carry a tag; an empty list is refused too.
         if ($tagIds === []) {
-            return $author->hasPermission('bypassTagCounts') ? null : $this->translator->trans('ernestdefoe-almanac.api.needs_tag');
+            return $author->hasPermission('bypassTagCounts') ? null : $this->translator->trans('ernestdefoe-encore.api.needs_tag');
         }
 
         $tags = Tag::query()->whereIn('id', $tagIds)->get();
         if ($tags->count() !== count(array_unique($tagIds))) {
-            return $this->translator->trans('ernestdefoe-almanac.api.tag_missing');
+            return $this->translator->trans('ernestdefoe-encore.api.tag_missing');
         }
 
         // A restricted tag must be visible to the account as well, or core answers 404.
         $refused = $tags->reject(fn (Tag $tag): bool => $author->can('viewForum', $tag) && $author->can('startDiscussion', $tag));
 
         return $refused->isEmpty() ? null : $this->translator->trans(
-            'ernestdefoe-almanac.api.author_cannot_start_in_tags',
+            'ernestdefoe-encore.api.author_cannot_start_in_tags',
             ['name' => $author->display_name, 'tags' => $refused->pluck('name')->implode(', ')]
         );
     }

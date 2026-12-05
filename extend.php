@@ -3,25 +3,25 @@
 declare(strict_types=1);
 
 /*
- * Almanac for Flarum 2: discussions that post themselves on a schedule.
+ * Encore for Flarum 2: discussions that post themselves on a schedule.
  *
- * Moderators with "Manage scheduled discussions" keep schedules on the /almanac page
- * (Api\ScheduleResource). The scheduler runs `almanac:run` every minute (Console\RunSchedulesCommand),
+ * Moderators with "Manage scheduled discussions" keep schedules on the /encore page
+ * (Api\ScheduleResource). The scheduler runs `encore:run` every minute (Console\RunSchedulesCommand),
  * which posts each due slot once through core's own discussion endpoint (Poster).
  *
  * String literals only below, never one of our class constants read at load time: it would
  * autoload during boot and fatal every request while a deploy swaps composer's autoload map.
  */
 
-use ErnestDefoe\Almanac\AlmanacServiceProvider;
-use ErnestDefoe\Almanac\Api\ForumFields;
-use ErnestDefoe\Almanac\Api\RunResource;
-use ErnestDefoe\Almanac\Api\ScheduleResource;
-use ErnestDefoe\Almanac\Console\RunSchedulesCommand;
-use ErnestDefoe\Almanac\Event\Posted;
-use ErnestDefoe\Almanac\Integration\Lock;
-use ErnestDefoe\Almanac\Integration\Sticky;
-use ErnestDefoe\Almanac\Tags\TagsServiceProvider;
+use ErnestDefoe\Encore\EncoreServiceProvider;
+use ErnestDefoe\Encore\Api\ForumFields;
+use ErnestDefoe\Encore\Api\RunResource;
+use ErnestDefoe\Encore\Api\ScheduleResource;
+use ErnestDefoe\Encore\Console\RunSchedulesCommand;
+use ErnestDefoe\Encore\Event\Posted;
+use ErnestDefoe\Encore\Integration\Lock;
+use ErnestDefoe\Encore\Integration\Sticky;
+use ErnestDefoe\Encore\Tags\TagsServiceProvider;
 use Flarum\Api\Resource\ForumResource;
 use Flarum\Extend;
 use Illuminate\Console\Scheduling\Event;
@@ -32,7 +32,7 @@ return [
         // The schedules page is a lazy chunk, fetched when first opened.
         ->jsDirectory(__DIR__.'/js/dist/forum')
         ->css(__DIR__.'/less/forum.less')
-        ->route('/almanac', 'ernestdefoe-almanac.schedules'),
+        ->route('/encore', 'ernestdefoe-encore.schedules'),
 
     (new Extend\Frontend('admin'))
         ->js(__DIR__.'/js/dist/admin.js'),
@@ -46,7 +46,7 @@ return [
         ->fields(ForumFields::class),
 
     (new Extend\ServiceProvider())
-        ->register(AlmanacServiceProvider::class),
+        ->register(EncoreServiceProvider::class),
 
     // Tags, sticky and lock, wired in only while those extensions are enabled.
     (new Extend\Conditional())

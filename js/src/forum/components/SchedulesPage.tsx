@@ -14,12 +14,12 @@ import ScheduleModal from './ScheduleModal';
 import { describe, discussionUrl, t, text, when } from '../util';
 
 const STATUS: Record<string, string> = {
-  posted: 'ernestdefoe-almanac.forum.log.status_posted',
-  failed: 'ernestdefoe-almanac.forum.log.status_failed',
-  pending: 'ernestdefoe-almanac.forum.log.status_pending',
+  posted: 'ernestdefoe-encore.forum.log.status_posted',
+  failed: 'ernestdefoe-encore.forum.log.status_failed',
+  pending: 'ernestdefoe-encore.forum.log.status_pending',
 };
 
-/** `/almanac`: the schedules, what each posts next and posted last, and the run log. */
+/** `/encore`: the schedules, what each posts next and posted last, and the run log. */
 export default class SchedulesPage extends Page {
   private schedules: Schedule[] = [];
   private runs: Run[] = [];
@@ -31,9 +31,9 @@ export default class SchedulesPage extends Page {
 
   oninit(vnode: Mithril.Vnode) {
     super.oninit(vnode);
-    app.setTitle(text('ernestdefoe-almanac.forum.page.title'));
+    app.setTitle(text('ernestdefoe-encore.forum.page.title'));
 
-    if (!app.forum.attribute<boolean>('almanacCanManage')) {
+    if (!app.forum.attribute<boolean>('encoreCanManage')) {
       m.route.set(app.route('index'));
       return;
     }
@@ -46,7 +46,7 @@ export default class SchedulesPage extends Page {
 
   loadSchedules(offset = 0): Promise<void> {
     return app.store
-      .find<Schedule[]>('almanac-schedules', { page: { offset, limit: 50 } })
+      .find<Schedule[]>('encore-schedules', { page: { offset, limit: 50 } })
       .then((schedules) => {
         this.schedules = offset ? [...this.schedules, ...schedules] : schedules;
         this.moreSchedules = !!schedules.payload?.links?.next;
@@ -59,7 +59,7 @@ export default class SchedulesPage extends Page {
   loadRuns(offset: number): Promise<void> {
     this.loadingRuns = true;
     return app.store
-      .find<Run[]>('almanac-runs', { page: { offset } })
+      .find<Run[]>('encore-runs', { page: { offset } })
       .then((runs) => {
         this.runs = offset ? [...this.runs, ...runs] : runs;
         this.moreRuns = !!runs.payload?.links?.next;
@@ -75,31 +75,31 @@ export default class SchedulesPage extends Page {
 
   view() {
     return (
-      <PageStructure className="AlmanacPage" sidebar={() => <IndexSidebar />}>
-        <div className="AlmanacPage-header">
-          <h1 className="AlmanacPage-heading">{t('ernestdefoe-almanac.forum.page.title')}</h1>
+      <PageStructure className="EncorePage" sidebar={() => <IndexSidebar />}>
+        <div className="EncorePage-header">
+          <h1 className="EncorePage-heading">{t('ernestdefoe-encore.forum.page.title')}</h1>
           <Button className="Button Button--primary" icon="fas fa-plus" onclick={() => this.edit()}>
-            {t('ernestdefoe-almanac.forum.page.new_button')}
+            {t('ernestdefoe-encore.forum.page.new_button')}
           </Button>
         </div>
-        <p className="AlmanacPage-intro">{t('ernestdefoe-almanac.forum.page.intro')}</p>
+        <p className="EncorePage-intro">{t('ernestdefoe-encore.forum.page.intro')}</p>
 
         {this.loading ? <LoadingIndicator /> : this.list()}
 
-        <h2 className="AlmanacPage-subheading">{t('ernestdefoe-almanac.forum.log.heading')}</h2>
+        <h2 className="EncorePage-subheading">{t('ernestdefoe-encore.forum.log.heading')}</h2>
         {this.log()}
       </PageStructure>
     );
   }
 
   list(): Mithril.Children {
-    if (!this.schedules.length) return <p className="AlmanacPage-empty">{t('ernestdefoe-almanac.forum.page.empty')}</p>;
+    if (!this.schedules.length) return <p className="EncorePage-empty">{t('ernestdefoe-encore.forum.page.empty')}</p>;
 
     return [
-      <ul className="AlmanacList">{this.schedules.map((schedule) => this.card(schedule))}</ul>,
+      <ul className="EncoreList">{this.schedules.map((schedule) => this.card(schedule))}</ul>,
       this.moreSchedules ? (
         <Button className="Button" onclick={() => this.loadSchedules(this.schedules.length).finally(() => m.redraw())}>
-          {t('ernestdefoe-almanac.forum.log.load_more')}
+          {t('ernestdefoe-encore.forum.log.load_more')}
         </Button>
       ) : null,
     ];
@@ -111,13 +111,13 @@ export default class SchedulesPage extends Page {
     const paused = schedule.isPaused();
 
     return (
-      <li className={classList('AlmanacCard', paused && 'is-paused')} key={id}>
-        <div className="AlmanacCard-main">
-          <h3 className="AlmanacCard-title">
+      <li className={classList('EncoreCard', paused && 'is-paused')} key={id}>
+        <div className="EncoreCard-main">
+          <h3 className="EncoreCard-title">
             {schedule.title()}
-            {paused ? <span className="AlmanacBadge">{t('ernestdefoe-almanac.forum.card.paused')}</span> : null}
+            {paused ? <span className="EncoreBadge">{t('ernestdefoe-encore.forum.card.paused')}</span> : null}
           </h3>
-          <p className="AlmanacCard-rule">
+          <p className="EncoreCard-rule">
             {describe({
               frequency: schedule.frequency(),
               intervalDays: schedule.intervalDays(),
@@ -126,11 +126,11 @@ export default class SchedulesPage extends Page {
               timeOfDay: schedule.timeOfDay(),
               startsOn: schedule.startsOn(),
             })}{' '}
-            <span className="AlmanacCard-tz">({tz.replace(/_/g, ' ')})</span>
+            <span className="EncoreCard-tz">({tz.replace(/_/g, ' ')})</span>
           </p>
           {this.facts(schedule)}
           {schedule.lastError() ? (
-            <p className="AlmanacCard-error" role="alert">
+            <p className="EncoreCard-error" role="alert">
               {schedule.lastError()}
             </p>
           ) : null}
@@ -146,9 +146,9 @@ export default class SchedulesPage extends Page {
     const paused = schedule.isPaused();
 
     return (
-      <div className="AlmanacCard-actions">
+      <div className="EncoreCard-actions">
         <Button className="Button" icon="fas fa-paper-plane" loading={this.busy[`post${id}`]} onclick={() => this.postNow(schedule)}>
-          {t('ernestdefoe-almanac.forum.card.post_now')}
+          {t('ernestdefoe-encore.forum.card.post_now')}
         </Button>
         <Button
           className="Button"
@@ -156,13 +156,13 @@ export default class SchedulesPage extends Page {
           loading={this.busy[`pause${id}`]}
           onclick={() => this.togglePause(schedule)}
         >
-          {paused ? t('ernestdefoe-almanac.forum.card.resume') : t('ernestdefoe-almanac.forum.card.pause')}
+          {paused ? t('ernestdefoe-encore.forum.card.resume') : t('ernestdefoe-encore.forum.card.pause')}
         </Button>
         <Button className="Button" icon="fas fa-pencil-alt" onclick={() => this.edit(schedule)}>
-          {t('ernestdefoe-almanac.forum.card.edit')}
+          {t('ernestdefoe-encore.forum.card.edit')}
         </Button>
         <Button className="Button Button--danger" icon="fas fa-trash-alt" onclick={() => this.remove(schedule)}>
-          {t('ernestdefoe-almanac.forum.card.delete')}
+          {t('ernestdefoe-encore.forum.card.delete')}
         </Button>
       </div>
     );
@@ -176,30 +176,30 @@ export default class SchedulesPage extends Page {
     const author = schedule.author();
 
     return (
-      <dl className="AlmanacCard-facts">
+      <dl className="EncoreCard-facts">
         <div>
-          <dt>{t('ernestdefoe-almanac.forum.card.next')}</dt>
-          <dd>{next ? when(next, tz) : t('ernestdefoe-almanac.forum.card.finished')}</dd>
+          <dt>{t('ernestdefoe-encore.forum.card.next')}</dt>
+          <dd>{next ? when(next, tz) : t('ernestdefoe-encore.forum.card.finished')}</dd>
         </div>
         <div>
-          <dt>{t('ernestdefoe-almanac.forum.card.last')}</dt>
+          <dt>{t('ernestdefoe-encore.forum.card.last')}</dt>
           <dd>
             {slug ? (
-              <Link className="AlmanacCard-link" href={discussionUrl(slug)}>
+              <Link className="EncoreCard-link" href={discussionUrl(slug)}>
                 {schedule.lastDiscussionTitle()}
               </Link>
             ) : (
-              t('ernestdefoe-almanac.forum.card.never')
+              t('ernestdefoe-encore.forum.card.never')
             )}
-            {schedule.lastRunAt() ? <span className="AlmanacCard-ago"> · {humanTime(schedule.lastRunAt()!)}</span> : null}
+            {schedule.lastRunAt() ? <span className="EncoreCard-ago"> · {humanTime(schedule.lastRunAt()!)}</span> : null}
           </dd>
         </div>
         <div>
-          <dt>{t('ernestdefoe-almanac.forum.card.posted_as')}</dt>
-          <dd>{author ? author.displayName() : t('ernestdefoe-almanac.forum.card.no_author')}</dd>
+          <dt>{t('ernestdefoe-encore.forum.card.posted_as')}</dt>
+          <dd>{author ? author.displayName() : t('ernestdefoe-encore.forum.card.no_author')}</dd>
         </div>
         <div>
-          <dt>{t('ernestdefoe-almanac.forum.card.count')}</dt>
+          <dt>{t('ernestdefoe-encore.forum.card.count')}</dt>
           <dd>{schedule.runCount()}</dd>
         </div>
       </dl>
@@ -208,40 +208,40 @@ export default class SchedulesPage extends Page {
 
   log(): Mithril.Children {
     if (!this.runs.length)
-      return this.loadingRuns ? <LoadingIndicator /> : <p className="AlmanacPage-empty">{t('ernestdefoe-almanac.forum.log.empty')}</p>;
+      return this.loadingRuns ? <LoadingIndicator /> : <p className="EncorePage-empty">{t('ernestdefoe-encore.forum.log.empty')}</p>;
 
     return (
-      <div className="AlmanacLog">
-        <ul className="AlmanacLog-list">
+      <div className="EncoreLog">
+        <ul className="EncoreLog-list">
           {this.runs.map((run) => {
             const slug = run.discussionSlug();
             return (
-              <li className={classList('AlmanacLog-item', `is-${run.status()}`)} key={run.id()}>
-                <span className={classList('AlmanacStatus', `AlmanacStatus--${run.status()}`)}>
+              <li className={classList('EncoreLog-item', `is-${run.status()}`)} key={run.id()}>
+                <span className={classList('EncoreStatus', `EncoreStatus--${run.status()}`)}>
                   {STATUS[run.status()] ? t(STATUS[run.status()]) : run.status()}
                 </span>
-                <span className="AlmanacLog-title">
+                <span className="EncoreLog-title">
                   {slug ? (
-                    <Link className="AlmanacLog-link" href={discussionUrl(slug)}>
+                    <Link className="EncoreLog-link" href={discussionUrl(slug)}>
                       {run.title()}
                     </Link>
                   ) : (
                     run.title()
                   )}
                 </span>
-                <span className="AlmanacLog-meta">
+                <span className="EncoreLog-meta">
                   {humanTime(run.createdAt())}
-                  {run.manual() ? ` · ${text('ernestdefoe-almanac.forum.log.manual')}` : ''}
-                  {run.missed() ? ` · ${text('ernestdefoe-almanac.forum.log.missed', { count: run.missed() })}` : ''}
+                  {run.manual() ? ` · ${text('ernestdefoe-encore.forum.log.manual')}` : ''}
+                  {run.missed() ? ` · ${text('ernestdefoe-encore.forum.log.missed', { count: run.missed() })}` : ''}
                 </span>
-                {run.message() ? <span className="AlmanacLog-message">{run.message()}</span> : null}
+                {run.message() ? <span className="EncoreLog-message">{run.message()}</span> : null}
               </li>
             );
           })}
         </ul>
         {this.moreRuns ? (
           <Button className="Button" loading={this.loadingRuns} onclick={() => this.loadRuns(this.runs.length)}>
-            {t('ernestdefoe-almanac.forum.log.load_more')}
+            {t('ernestdefoe-encore.forum.log.load_more')}
           </Button>
         ) : null}
       </div>
@@ -259,22 +259,22 @@ export default class SchedulesPage extends Page {
   }
 
   postNow(schedule: Schedule) {
-    if (!confirm(text('ernestdefoe-almanac.forum.card.post_now_confirm'))) return;
+    if (!confirm(text('ernestdefoe-encore.forum.card.post_now_confirm'))) return;
 
     const key = `post${schedule.id()}`;
     this.busy[key] = true;
     app
       .request<{ data: { discussionId: number | null } }>({
         method: 'POST',
-        url: `${app.forum.attribute('apiUrl')}/almanac-schedules/${schedule.id()}/post`,
+        url: `${app.forum.attribute('apiUrl')}/encore-schedules/${schedule.id()}/post`,
       })
       .then(() => {
-        app.alerts.show({ type: 'success' }, text('ernestdefoe-almanac.forum.card.posted'));
-        return Promise.all([app.store.find('almanac-schedules', schedule.id()!), this.loadRuns(0)]);
+        app.alerts.show({ type: 'success' }, text('ernestdefoe-encore.forum.card.posted'));
+        return Promise.all([app.store.find('encore-schedules', schedule.id()!), this.loadRuns(0)]);
       })
       .catch(() => {
         // app.request already showed the reason; the card and the run log have it too.
-        return Promise.all([app.store.find('almanac-schedules', schedule.id()!), this.loadRuns(0)]);
+        return Promise.all([app.store.find('encore-schedules', schedule.id()!), this.loadRuns(0)]);
       })
       .finally(() => {
         this.busy[key] = false;
@@ -297,7 +297,7 @@ export default class SchedulesPage extends Page {
   }
 
   remove(schedule: Schedule) {
-    if (!confirm(text('ernestdefoe-almanac.forum.card.delete_confirm'))) return;
+    if (!confirm(text('ernestdefoe-encore.forum.card.delete_confirm'))) return;
 
     schedule
       .delete()

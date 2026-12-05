@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace ErnestDefoe\Almanac\Tests\integration\console;
+namespace ErnestDefoe\Encore\Tests\integration\console;
 
 use Carbon\Carbon;
-use ErnestDefoe\Almanac\Run;
-use ErnestDefoe\Almanac\Runner;
-use ErnestDefoe\Almanac\Schedule;
-use ErnestDefoe\Almanac\Tests\integration\AlmanacTestCase;
+use ErnestDefoe\Encore\Run;
+use ErnestDefoe\Encore\Runner;
+use ErnestDefoe\Encore\Schedule;
+use ErnestDefoe\Encore\Tests\integration\EncoreTestCase;
 use Illuminate\Console\Scheduling\Schedule as LaravelSchedule;
 use PHPUnit\Framework\Attributes\Test;
 
-class RunnerTest extends AlmanacTestCase
+class RunnerTest extends EncoreTestCase
 {
     private function tick(string $now): void
     {
@@ -21,15 +21,15 @@ class RunnerTest extends AlmanacTestCase
     }
 
     #[Test]
-    public function the_scheduler_runs_almanac_run_every_minute_with_no_arguments(): void
+    public function the_scheduler_runs_encore_run_every_minute_with_no_arguments(): void
     {
         $events = $this->app()->getContainer()->make(LaravelSchedule::class)->events();
-        $ours = array_values(array_filter($events, fn ($event) => str_contains((string) $event->command, 'almanac:run')));
+        $ours = array_values(array_filter($events, fn ($event) => str_contains((string) $event->command, 'encore:run')));
 
         $this->assertCount(1, $ours);
         $this->assertSame('* * * * *', $ours[0]->expression);
         // A keyed ['--flag' => true] would render as --flag='1' and fail silently every minute.
-        $this->assertMatchesRegularExpression("/ '?almanac:run'?$/", rtrim((string) $ours[0]->command));
+        $this->assertMatchesRegularExpression("/ '?encore:run'?$/", rtrim((string) $ours[0]->command));
     }
 
     #[Test]
@@ -66,7 +66,7 @@ class RunnerTest extends AlmanacTestCase
     {
         $schedule = $this->schedule();
         // An overlapping run (or one cut off by a deploy) holds the 09:00 claim.
-        $this->database()->table('almanac_runs')->insert([
+        $this->database()->table('encore_runs')->insert([
             'schedule_id' => $schedule->id, 'slot_key' => '2026-12-05 09:00', 'slot_at' => '2026-12-05 09:00:00',
             'title' => 'x', 'status' => Run::PENDING, 'created_at' => '2026-12-05 09:00:01',
         ]);
@@ -86,7 +86,7 @@ class RunnerTest extends AlmanacTestCase
 
         $this->assertSame(1, $this->database()->table('discussions')->count());
         $this->assertSame('Daily check-in: December 4, 2026', $this->database()->table('discussions')->value('title'));
-        $run = $this->database()->table('almanac_runs')->first();
+        $run = $this->database()->table('encore_runs')->first();
         $this->assertNotNull($run);
         $this->assertSame(3, (int) $run->missed);
         $this->assertSame('2026-12-04 09:00', $run->slot_key);
@@ -125,7 +125,7 @@ class RunnerTest extends AlmanacTestCase
     #[Test]
     public function an_author_who_cannot_post_fails_the_slot_with_a_reason_and_the_schedule_moves_on(): void
     {
-        $this->setting('ernestdefoe-almanac.authors', '');
+        $this->setting('ernestdefoe-encore.authors', '');
         $this->loadStrings();
         $schedule = $this->schedule();
 
@@ -145,7 +145,7 @@ class RunnerTest extends AlmanacTestCase
     {
         $this->loadStrings();
         $schedule = $this->schedule(['next_run_at' => '2026-12-06 09:00:00']);
-        $this->database()->table('almanac_runs')->insert([
+        $this->database()->table('encore_runs')->insert([
             'schedule_id' => $schedule->id, 'slot_key' => '2026-12-05 09:00', 'slot_at' => '2026-12-05 09:00:00',
             'title' => 'Lost', 'status' => Run::PENDING, 'created_at' => '2026-12-05 09:00:00',
         ]);
@@ -176,7 +176,7 @@ class RunnerTest extends AlmanacTestCase
         Carbon::setTestNow('2026-12-05 09:00:00');
 
         $output = new \Symfony\Component\Console\Output\BufferedOutput();
-        $command = $this->app()->getContainer()->make(\ErnestDefoe\Almanac\Console\RunSchedulesCommand::class);
+        $command = $this->app()->getContainer()->make(\ErnestDefoe\Encore\Console\RunSchedulesCommand::class);
         $command->run(new \Symfony\Component\Console\Input\ArrayInput([]), $output);
 
         $this->assertStringContainsString('slot 2026-12-05 09:00 posted', $output->fetch());

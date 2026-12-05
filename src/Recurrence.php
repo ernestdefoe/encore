@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace ErnestDefoe\Almanac;
+namespace ErnestDefoe\Encore;
 
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;

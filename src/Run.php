@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace ErnestDefoe\Almanac;
+namespace ErnestDefoe\Encore;
 
 use Carbon\CarbonInterface;
 use Flarum\Database\AbstractModel;
@@ -31,7 +31,7 @@ class Run extends AbstractModel
     public const POSTED = 'posted';
     public const FAILED = 'failed';
 
-    protected $table = 'almanac_runs';
+    protected $table = 'encore_runs';
 
     protected $casts = [
         'schedule_id' => 'integer',

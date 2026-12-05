@@ -1,18 +1,20 @@
-# Almanac (ernestdefoe/almanac)
+# Encore (ernestdefoe/encore)
 
-Flarum 2 extension, id `ernestdefoe-almanac`, namespace `ErnestDefoe\Almanac\`.
+Flarum 2 extension, id `ernestdefoe-encore`, namespace `ErnestDefoe\Encore\`.
 Keep that exact case (capital D) in every psr-4 prefix and `namespace` line: listeners, container bindings and
 Composer prefixes match class names letter for letter, and the CI's standards job fails `Ernestdefoe\`.
 
 ## What this extension is
 
+Built as "Almanac" and renamed to Encore before release (2026-12-05: Almanac clashed with Ernest's convoro-almanac).
+
 Scheduled, repeating discussions (asked for by andrewjs18, 2026-12-02: his moderator made a batch of
-threads, unapproved them, and approved each when due). Moderators with `ernestdefoe-almanac.manage`
-keep schedules on `/almanac`; `almanac:run` (every minute via Extend\Console, no arguments) posts what
+threads, unapproved them, and approved each when due). Moderators with `ernestdefoe-encore.manage`
+keep schedules on `/encore`; `encore:run` (every minute via Extend\Console, no arguments) posts what
 is due through core's DiscussionResource `create` endpoint as the author.
 
 Decisions:
-- Idempotency = the claim: `almanac_runs` unique (schedule_id, slot_key), inserted (in a savepoint,
+- Idempotency = the claim: `encore_runs` unique (schedule_id, slot_key), inserted (in a savepoint,
   for PostgreSQL) BEFORE the discussion is started. A pending claim older than 10 minutes is settled
   (matched to a discussion by author + title, else failed), never retried.
 - Catch-up: only the newest missed slot posts; `missed` on the run says how many were skipped.

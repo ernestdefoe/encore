@@ -7,5 +7,5 @@ use Flarum\Group\Group;
 
 // Moderators manage schedules by default; the admin changes it on the Permissions page.
 return Migration::addPermissions([
-    'ernestdefoe-almanac.manage' => Group::MODERATOR_ID,
+    'ernestdefoe-encore.manage' => Group::MODERATOR_ID,
 ]);

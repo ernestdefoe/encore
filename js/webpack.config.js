@@ -1,6 +1,6 @@
 const config = require('flarum-webpack-config');
 
-const NS = 'ernestdefoe-almanac';
+const NS = 'ernestdefoe-encore';
 
 /*
  * Lazy chunks need ids no other extension can have: webpack's default 3-digit ids can collide with

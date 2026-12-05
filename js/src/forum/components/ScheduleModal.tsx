@@ -85,11 +85,11 @@ export default class ScheduleModal extends FormModal<Attrs> {
   }
 
   className() {
-    return 'AlmanacModal Modal--large';
+    return 'EncoreModal Modal--large';
   }
 
   title() {
-    return this.attrs.schedule ? t('ernestdefoe-almanac.forum.modal.edit_title') : t('ernestdefoe-almanac.forum.modal.new_title');
+    return this.attrs.schedule ? t('ernestdefoe-encore.forum.modal.edit_title') : t('ernestdefoe-encore.forum.modal.new_title');
   }
 
   /** Change a field and refresh the preview a moment after typing stops. */
@@ -100,21 +100,21 @@ export default class ScheduleModal extends FormModal<Attrs> {
 
   content() {
     return (
-      <div className="Modal-body AlmanacModal-body">
-        <div className="Form AlmanacModal-fields">
+      <div className="Modal-body EncoreModal-body">
+        <div className="Form EncoreModal-fields">
           {this.textFields()}
           {this.whenFields()}
           {this.options()}
 
-          <div className="Form-group AlmanacModal-actions">
+          <div className="Form-group EncoreModal-actions">
             <Button type="submit" className="Button Button--primary" loading={this.loading}>
-              {this.attrs.schedule ? t('ernestdefoe-almanac.forum.modal.save') : t('ernestdefoe-almanac.forum.modal.create')}
+              {this.attrs.schedule ? t('ernestdefoe-encore.forum.modal.save') : t('ernestdefoe-encore.forum.modal.create')}
             </Button>
           </div>
         </div>
 
-        <aside className="AlmanacPreview" aria-live="polite">
-          <h4 className="AlmanacPreview-heading">{t('ernestdefoe-almanac.forum.modal.preview_heading')}</h4>
+        <aside className="EncorePreview" aria-live="polite">
+          <h4 className="EncorePreview-heading">{t('ernestdefoe-encore.forum.modal.preview_heading')}</h4>
           {this.previewView()}
         </aside>
       </div>
@@ -128,9 +128,9 @@ export default class ScheduleModal extends FormModal<Attrs> {
     return (
       <>
         <div className="Form-group">
-          <label for="almanac-title">{t('ernestdefoe-almanac.forum.modal.title_label')}</label>
+          <label for="encore-title">{t('ernestdefoe-encore.forum.modal.title_label')}</label>
           <input
-            id="almanac-title"
+            id="encore-title"
             className="FormControl"
             maxlength={200}
             value={f.title}
@@ -138,16 +138,16 @@ export default class ScheduleModal extends FormModal<Attrs> {
           />
         </div>
         <div className="Form-group">
-          <label for="almanac-body">{t('ernestdefoe-almanac.forum.modal.body_label')}</label>
+          <label for="encore-body">{t('ernestdefoe-encore.forum.modal.body_label')}</label>
           <textarea
-            id="almanac-body"
+            id="encore-body"
             className="FormControl"
             rows={6}
             value={f.body}
             oninput={(e: InputEvent) => this.set('body', (e.target as HTMLTextAreaElement).value)}
           />
           <p className="helpText">
-            {t('ernestdefoe-almanac.forum.modal.placeholders_help', {
+            {t('ernestdefoe-encore.forum.modal.placeholders_help', {
               list: '{date} {weekday} {day} {month} {year} {week} {time} {count} {date:MMM D}',
             })}
           </p>
@@ -156,9 +156,9 @@ export default class ScheduleModal extends FormModal<Attrs> {
         {this.tagPicker()}
 
         <div className="Form-group">
-          <label for="almanac-author">{t('ernestdefoe-almanac.forum.modal.author_label')}</label>
+          <label for="encore-author">{t('ernestdefoe-encore.forum.modal.author_label')}</label>
           <Select
-            id="almanac-author"
+            id="encore-author"
             value={`u${f.authorId}`}
             options={this.authorOptions()}
             onchange={(value: string) => this.set('authorId', Number(value.slice(1)))}
@@ -174,16 +174,16 @@ export default class ScheduleModal extends FormModal<Attrs> {
     const once = f.frequency === 'once';
 
     return (
-      <fieldset className="AlmanacModal-when">
-        <legend>{t('ernestdefoe-almanac.forum.modal.when_legend')}</legend>
+      <fieldset className="EncoreModal-when">
+        <legend>{t('ernestdefoe-encore.forum.modal.when_legend')}</legend>
         {this.repeatRow()}
 
         {this.ruleFields()}
 
         <div className="Form-group">
-          <label for="almanac-timezone">{t('ernestdefoe-almanac.forum.modal.timezone_label')}</label>
+          <label for="encore-timezone">{t('ernestdefoe-encore.forum.modal.timezone_label')}</label>
           <Select
-            id="almanac-timezone"
+            id="encore-timezone"
             value={f.timezone}
             options={Object.fromEntries(timezones().map((zone) => [zone, zone.replace(/_/g, ' ')]))}
             onchange={(value: string) => this.set('timezone', value)}
@@ -201,28 +201,28 @@ export default class ScheduleModal extends FormModal<Attrs> {
     const once = f.frequency === 'once';
 
     return (
-      <div className="AlmanacModal-row">
+      <div className="EncoreModal-row">
         <div className="Form-group">
-          <label for="almanac-frequency">{t('ernestdefoe-almanac.forum.modal.repeat_label')}</label>
+          <label for="encore-frequency">{t('ernestdefoe-encore.forum.modal.repeat_label')}</label>
           <Select
-            id="almanac-frequency"
+            id="encore-frequency"
             value={f.frequency}
             options={{
-              once: text('ernestdefoe-almanac.forum.repeat.once'),
-              daily: text('ernestdefoe-almanac.forum.repeat.daily'),
-              weekly: text('ernestdefoe-almanac.forum.repeat.weekly'),
-              monthly: text('ernestdefoe-almanac.forum.repeat.monthly'),
-              interval: text('ernestdefoe-almanac.forum.repeat.interval'),
+              once: text('ernestdefoe-encore.forum.repeat.once'),
+              daily: text('ernestdefoe-encore.forum.repeat.daily'),
+              weekly: text('ernestdefoe-encore.forum.repeat.weekly'),
+              monthly: text('ernestdefoe-encore.forum.repeat.monthly'),
+              interval: text('ernestdefoe-encore.forum.repeat.interval'),
             }}
             onchange={(value: string) => this.set('frequency', value)}
           />
         </div>
         <div className="Form-group">
-          <label for="almanac-starts">
-            {once ? t('ernestdefoe-almanac.forum.modal.date_label') : t('ernestdefoe-almanac.forum.modal.starts_label')}
+          <label for="encore-starts">
+            {once ? t('ernestdefoe-encore.forum.modal.date_label') : t('ernestdefoe-encore.forum.modal.starts_label')}
           </label>
           <input
-            id="almanac-starts"
+            id="encore-starts"
             type="date"
             className="FormControl"
             value={f.startsOn}
@@ -230,9 +230,9 @@ export default class ScheduleModal extends FormModal<Attrs> {
           />
         </div>
         <div className="Form-group">
-          <label for="almanac-time">{t('ernestdefoe-almanac.forum.modal.time_label')}</label>
+          <label for="encore-time">{t('ernestdefoe-encore.forum.modal.time_label')}</label>
           <input
-            id="almanac-time"
+            id="encore-time"
             type="time"
             className="FormControl"
             value={f.timeOfDay}
@@ -251,13 +251,13 @@ export default class ScheduleModal extends FormModal<Attrs> {
       case 'monthly':
         return this.numberField(
           'monthDay',
-          'almanac-monthday',
-          'ernestdefoe-almanac.forum.modal.month_day_label',
+          'encore-monthday',
+          'ernestdefoe-encore.forum.modal.month_day_label',
           31,
-          'ernestdefoe-almanac.forum.modal.month_day_help'
+          'ernestdefoe-encore.forum.modal.month_day_help'
         );
       case 'interval':
-        return this.numberField('intervalDays', 'almanac-interval', 'ernestdefoe-almanac.forum.modal.interval_label', 365);
+        return this.numberField('intervalDays', 'encore-interval', 'ernestdefoe-encore.forum.modal.interval_label', 365);
       default:
         return null;
     }
@@ -269,16 +269,16 @@ export default class ScheduleModal extends FormModal<Attrs> {
 
     return (
       <div className="Form-group">
-        <span className="AlmanacModal-label" id="almanac-days-label">
-          {t('ernestdefoe-almanac.forum.modal.days_label')}
+        <span className="EncoreModal-label" id="encore-days-label">
+          {t('ernestdefoe-encore.forum.modal.days_label')}
         </span>
-        <div className="AlmanacModal-days" role="group" aria-labelledby="almanac-days-label">
+        <div className="EncoreModal-days" role="group" aria-labelledby="encore-days-label">
           {[1, 2, 3, 4, 5, 6, 7].map((day) => {
             const on = days.includes(day);
             return (
               <button
                 type="button"
-                className={classList('AlmanacChip', on && 'is-on')}
+                className={classList('EncoreChip', on && 'is-on')}
                 aria-pressed={on ? 'true' : 'false'}
                 title={weekdayName(day, 'long')}
                 onclick={() => this.toggleDay(day)}
@@ -308,7 +308,7 @@ export default class ScheduleModal extends FormModal<Attrs> {
           type="number"
           min={1}
           max={max}
-          className="FormControl AlmanacModal-number"
+          className="FormControl EncoreModal-number"
           value={this.form[key]}
           oninput={(e: InputEvent) => this.set(key, (e.target as HTMLInputElement).value)}
         />
@@ -322,25 +322,25 @@ export default class ScheduleModal extends FormModal<Attrs> {
     const f = this.form;
 
     return (
-      <div className="AlmanacModal-row">
+      <div className="EncoreModal-row">
         <div className="Form-group">
-          <label for="almanac-ends">{t('ernestdefoe-almanac.forum.modal.ends_label')}</label>
+          <label for="encore-ends">{t('ernestdefoe-encore.forum.modal.ends_label')}</label>
           <Select
-            id="almanac-ends"
+            id="encore-ends"
             value={f.ends}
             options={{
-              never: text('ernestdefoe-almanac.forum.modal.ends_never'),
-              date: text('ernestdefoe-almanac.forum.modal.ends_date'),
-              count: text('ernestdefoe-almanac.forum.modal.ends_count'),
+              never: text('ernestdefoe-encore.forum.modal.ends_never'),
+              date: text('ernestdefoe-encore.forum.modal.ends_date'),
+              count: text('ernestdefoe-encore.forum.modal.ends_count'),
             }}
             onchange={(value: string) => this.set('ends', value)}
           />
         </div>
         {f.ends === 'date' ? (
           <div className="Form-group">
-            <label for="almanac-ends-on">{t('ernestdefoe-almanac.forum.modal.ends_on_label')}</label>
+            <label for="encore-ends-on">{t('ernestdefoe-encore.forum.modal.ends_on_label')}</label>
             <input
-              id="almanac-ends-on"
+              id="encore-ends-on"
               type="date"
               className="FormControl"
               value={f.endsOn}
@@ -348,7 +348,7 @@ export default class ScheduleModal extends FormModal<Attrs> {
             />
           </div>
         ) : null}
-        {f.ends === 'count' ? this.numberField('maxRuns', 'almanac-max-runs', 'ernestdefoe-almanac.forum.modal.max_runs_label') : null}
+        {f.ends === 'count' ? this.numberField('maxRuns', 'encore-max-runs', 'ernestdefoe-encore.forum.modal.max_runs_label') : null}
       </div>
     );
   }
@@ -362,17 +362,17 @@ export default class ScheduleModal extends FormModal<Attrs> {
 
     return (
       <div className="Form-group">
-        <span className="AlmanacModal-label" id="almanac-tags-label">
-          {t('ernestdefoe-almanac.forum.modal.tags_label')}
+        <span className="EncoreModal-label" id="encore-tags-label">
+          {t('ernestdefoe-encore.forum.modal.tags_label')}
         </span>
-        <div className="AlmanacModal-tags" role="group" aria-labelledby="almanac-tags-label">
+        <div className="EncoreModal-tags" role="group" aria-labelledby="encore-tags-label">
           {tags.map((tag) => {
             const id = Number(tag.id());
             const on = this.form.tagIds.includes(id);
             return (
               <button
                 type="button"
-                className={classList('AlmanacChip', on && 'is-on')}
+                className={classList('EncoreChip', on && 'is-on')}
                 aria-pressed={on ? 'true' : 'false'}
                 onclick={() => this.set('tagIds', on ? this.form.tagIds.filter((other) => other !== id) : [...this.form.tagIds, id])}
               >
@@ -388,9 +388,9 @@ export default class ScheduleModal extends FormModal<Attrs> {
   /** Myself, the admin's accounts, and whoever the schedule posts as now. Keys are strings so the order holds. */
   authorOptions(): Record<string, string> {
     const me = app.session.user!;
-    const options: Record<string, string> = { [`u${me.id()}`]: text('ernestdefoe-almanac.forum.modal.author_me', { name: me.displayName() }) };
+    const options: Record<string, string> = { [`u${me.id()}`]: text('ernestdefoe-encore.forum.modal.author_me', { name: me.displayName() }) };
 
-    for (const account of app.forum.attribute<{ id: number; name: string }[]>('almanacAuthors') ?? []) {
+    for (const account of app.forum.attribute<{ id: number; name: string }[]>('encoreAuthors') ?? []) {
       options[`u${account.id}`] ??= account.name;
     }
 
@@ -412,12 +412,12 @@ export default class ScheduleModal extends FormModal<Attrs> {
     );
 
     return (
-      <fieldset className="AlmanacModal-options">
-        <legend>{t('ernestdefoe-almanac.forum.modal.options_legend')}</legend>
-        {sticky ? box('sticky', 'ernestdefoe-almanac.forum.modal.sticky') : null}
-        {lock ? box('locked', 'ernestdefoe-almanac.forum.modal.locked') : null}
-        {sticky && this.form.frequency !== 'once' ? box('unstickyPrevious', 'ernestdefoe-almanac.forum.modal.unsticky_previous') : null}
-        {lock && this.form.frequency !== 'once' ? box('lockPrevious', 'ernestdefoe-almanac.forum.modal.lock_previous') : null}
+      <fieldset className="EncoreModal-options">
+        <legend>{t('ernestdefoe-encore.forum.modal.options_legend')}</legend>
+        {sticky ? box('sticky', 'ernestdefoe-encore.forum.modal.sticky') : null}
+        {lock ? box('locked', 'ernestdefoe-encore.forum.modal.locked') : null}
+        {sticky && this.form.frequency !== 'once' ? box('unstickyPrevious', 'ernestdefoe-encore.forum.modal.unsticky_previous') : null}
+        {lock && this.form.frequency !== 'once' ? box('lockPrevious', 'ernestdefoe-encore.forum.modal.lock_previous') : null}
       </fieldset>
     );
   }
@@ -427,21 +427,21 @@ export default class ScheduleModal extends FormModal<Attrs> {
     if (!p) return this.previewing ? <LoadingIndicator size="small" display="inline" /> : null;
 
     return (
-      <div className={classList('AlmanacPreview-content', this.previewing && 'is-stale')}>
-        <p className="AlmanacPreview-when">
+      <div className={classList('EncorePreview-content', this.previewing && 'is-stale')}>
+        <p className="EncorePreview-when">
           {p.nextRunAt
-            ? t('ernestdefoe-almanac.forum.modal.preview_next', { when: when(new Date(p.nextRunAt), this.form.timezone) })
-            : t('ernestdefoe-almanac.forum.modal.preview_none')}
+            ? t('ernestdefoe-encore.forum.modal.preview_next', { when: when(new Date(p.nextRunAt), this.form.timezone) })
+            : t('ernestdefoe-encore.forum.modal.preview_none')}
         </p>
         {p.following.length ? (
-          <p className="AlmanacPreview-following">
-            {t('ernestdefoe-almanac.forum.modal.preview_then', { when: p.following.map((at) => when(new Date(at), this.form.timezone)).join(' · ') })}
+          <p className="EncorePreview-following">
+            {t('ernestdefoe-encore.forum.modal.preview_then', { when: p.following.map((at) => when(new Date(at), this.form.timezone)).join(' · ') })}
           </p>
         ) : null}
-        <h3 className="AlmanacPreview-title">
-          {p.title || <span className="AlmanacPreview-empty">{t('ernestdefoe-almanac.forum.modal.preview_no_title')}</span>}
+        <h3 className="EncorePreview-title">
+          {p.title || <span className="EncorePreview-empty">{t('ernestdefoe-encore.forum.modal.preview_no_title')}</span>}
         </h3>
-        <div className="AlmanacPreview-body Post-body">{m.trust(p.bodyHtml)}</div>
+        <div className="EncorePreview-body Post-body">{m.trust(p.bodyHtml)}</div>
       </div>
     );
   }
@@ -479,7 +479,7 @@ export default class ScheduleModal extends FormModal<Attrs> {
       app
         .request<{ data: Preview }>({
           method: 'POST',
-          url: `${app.forum.attribute('apiUrl')}/almanac-schedules/preview`,
+          url: `${app.forum.attribute('apiUrl')}/encore-schedules/preview`,
           body: { data: { id: this.attrs.schedule?.id(), attributes: this.attributes() } },
           // A half-typed form is not an error worth an alert; the preview just stays as it was.
           errorHandler: () => {},
@@ -506,7 +506,7 @@ export default class ScheduleModal extends FormModal<Attrs> {
     e.preventDefault();
     this.loading = true;
 
-    const schedule = this.attrs.schedule ?? app.store.createRecord<Schedule>('almanac-schedules');
+    const schedule = this.attrs.schedule ?? app.store.createRecord<Schedule>('encore-schedules');
     schedule
       .save(this.attributes())
       .then((saved) => {

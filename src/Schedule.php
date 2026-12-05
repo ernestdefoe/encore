@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace ErnestDefoe\Almanac;
+namespace ErnestDefoe\Encore;
 
 use Carbon\CarbonInterface;
 use Flarum\Database\AbstractModel;
@@ -56,7 +56,7 @@ class Schedule extends AbstractModel
     public const INTERVAL_MAX = 365;
     public const TIME_PATTERN = '/^([01]\d|2[0-3]):[0-5]\d$/';
 
-    protected $table = 'almanac_schedules';
+    protected $table = 'encore_schedules';
 
     public $timestamps = true;
 

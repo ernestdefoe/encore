@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace ErnestDefoe\Almanac\Integration;
+namespace ErnestDefoe\Encore\Integration;
 
-use ErnestDefoe\Almanac\Event\Posted;
+use ErnestDefoe\Encore\Event\Posted;
 
 /** flarum/lock, wired in only while it is enabled: lock the new discussion and/or the last one. */
 class Lock extends Tidy
@@ -32,6 +32,6 @@ class Lock extends Tidy
 
     protected function refusedKey(): string
     {
-        return 'ernestdefoe-almanac.api.cannot_lock';
+        return 'ernestdefoe-encore.api.cannot_lock';
     }
 }

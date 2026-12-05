@@ -1,6 +1,6 @@
 {
   "private": true,
-  "name": "@ernestdefoe/almanac",
+  "name": "@ernestdefoe/encore",
   "version": "0.1.0",
   "devDependencies": {
     "@flarum/prettier-config": "^1.0.0",

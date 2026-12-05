@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace ErnestDefoe\Almanac\Integration;
+namespace ErnestDefoe\Encore\Integration;
 
-use ErnestDefoe\Almanac\Event\Posted;
+use ErnestDefoe\Encore\Event\Posted;
 use Flarum\Discussion\Discussion;
 use Symfony\Contracts\Translation\TranslatorInterface;
 

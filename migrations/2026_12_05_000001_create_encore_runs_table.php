@@ -8,7 +8,7 @@ use Illuminate\Database\Schema\Blueprint;
 // One row per slot a schedule posted (or tried to). The unique (schedule_id, slot_key) is the
 // claim: a slot is inserted once, before its discussion is started, so two overlapping runs or a
 // restart mid-run can never post it twice.
-return Migration::createTable('almanac_runs', function (Blueprint $table): void {
+return Migration::createTable('encore_runs', function (Blueprint $table): void {
     $table->increments('id');
     $table->unsignedInteger('schedule_id');
     // "2026-12-05 09:00" (UTC) for a scheduled slot, "manual 2026-12-05 09:03" for Post now.
@@ -26,6 +26,6 @@ return Migration::createTable('almanac_runs', function (Blueprint $table): void 
     // The scheduler's every-minute look for claims cut off mid-run.
     $table->index(['status', 'created_at']);
     $table->unique(['schedule_id', 'slot_key']);
-    $table->foreign('schedule_id')->references('id')->on('almanac_schedules')->cascadeOnDelete();
+    $table->foreign('schedule_id')->references('id')->on('encore_schedules')->cascadeOnDelete();
     $table->foreign('discussion_id')->references('id')->on('discussions')->nullOnDelete();
 });

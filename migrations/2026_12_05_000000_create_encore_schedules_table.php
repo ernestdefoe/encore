@@ -6,7 +6,7 @@ use Flarum\Database\Migration;
 use Illuminate\Database\Schema\Blueprint;
 
 // Laravel names every index and foreign key here (with the table prefix): never name one by hand.
-return Migration::createTable('almanac_schedules', function (Blueprint $table): void {
+return Migration::createTable('encore_schedules', function (Blueprint $table): void {
     $table->increments('id');
     // The moderator who made it; the schedule outlives their account.
     $table->unsignedInteger('user_id')->nullable();

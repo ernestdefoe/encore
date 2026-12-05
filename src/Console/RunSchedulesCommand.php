@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace ErnestDefoe\Almanac\Console;
+namespace ErnestDefoe\Encore\Console;
 
-use ErnestDefoe\Almanac\Run;
-use ErnestDefoe\Almanac\Runner;
+use ErnestDefoe\Encore\Run;
+use ErnestDefoe\Encore\Runner;
 use Flarum\Console\AbstractCommand;
 
-/** `almanac:run`: posts every schedule slot that has come due. The scheduler runs it every minute. */
+/** `encore:run`: posts every schedule slot that has come due. The scheduler runs it every minute. */
 class RunSchedulesCommand extends AbstractCommand
 {
     public function __construct(private readonly Runner $runner)
@@ -18,7 +18,7 @@ class RunSchedulesCommand extends AbstractCommand
 
     protected function configure(): void
     {
-        $this->setName('almanac:run')->setDescription('Post the scheduled discussions that are due.');
+        $this->setName('encore:run')->setDescription('Post the scheduled discussions that are due.');
     }
 
     protected function fire(): int
@@ -27,7 +27,7 @@ class RunSchedulesCommand extends AbstractCommand
 
         foreach ($runs as $run) {
             $this->info(sprintf(
-                'Almanac: schedule %d slot %s %s%s',
+                'Encore: schedule %d slot %s %s%s',
                 $run->schedule_id,
                 $run->slot_key,
                 $run->status,

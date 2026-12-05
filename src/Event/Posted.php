@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace ErnestDefoe\Almanac\Event;
+namespace ErnestDefoe\Encore\Event;
 
-use ErnestDefoe\Almanac\Schedule;
+use ErnestDefoe\Encore\Schedule;
 use Flarum\Discussion\Discussion;
 use Flarum\User\User;
 

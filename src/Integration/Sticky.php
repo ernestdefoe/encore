@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace ErnestDefoe\Almanac\Integration;
+namespace ErnestDefoe\Encore\Integration;
 
-use ErnestDefoe\Almanac\Event\Posted;
+use ErnestDefoe\Encore\Event\Posted;
 
 /** flarum/sticky, wired in only while it is enabled: sticky the new discussion, unsticky the last one. */
 class Sticky extends Tidy
@@ -32,6 +32,6 @@ class Sticky extends Tidy
 
     protected function refusedKey(): string
     {
-        return 'ernestdefoe-almanac.api.cannot_sticky';
+        return 'ernestdefoe-encore.api.cannot_sticky';
     }
 }
