@@ -1,23 +1,109 @@
 ernestdefoe-almanac:
   admin:
     permissions:
-      create: Add items
+      manage: Manage scheduled discussions
     settings:
-      title_max_length: Longest item title
-      title_max_length_help: The most characters a member can use in an item's title (up to 200).
+      authors: Accounts moderators can post as
+      authors_help: Usernames, separated by commas (a bot account, say). Moderators can always post as themselves.
+      timezone: Forum timezone
+      timezone_help: "The timezone new schedules start in, like America/New_York. Empty: each moderator's own."
 
   forum:
-    items:
-      title: Items
-      empty: No items yet.
-      add_placeholder: Add an item
-      add_button: Add
-      delete_button: Delete
-      delete_confirmation: Delete this item? This can't be undone.
-      load_more: Load more
-      by: "by {name}"
     nav:
-      items: Items
-    notifications:
-      item_created: "{name} added an item"
-      item_created_preference: Someone adds an item
+      schedules: Scheduled discussions
+    page:
+      title: Scheduled discussions
+      intro: Each schedule starts a new discussion at its time, as the account you choose. Times are in the schedule's own timezone.
+      new_button: New schedule
+      empty: No schedules yet.
+    card:
+      paused: Paused
+      next: Next post
+      finished: Nothing left to post
+      last: Last post
+      never: Not posted yet
+      posted_as: Posted as
+      no_author: The account was deleted
+      count: Posts so far
+      post_now: Post now
+      post_now_confirm: Post this schedule's discussion now? The scheduled posts stay as they are.
+      posted: The discussion was posted.
+      pause: Pause
+      resume: Resume
+      edit: Edit
+      delete: Delete
+      delete_confirm: Delete this schedule? Discussions it already posted stay. This can't be undone.
+    log:
+      heading: Run log
+      empty: Nothing has been posted yet.
+      status_posted: Posted
+      status_failed: Failed
+      status_pending: Posting
+      manual: posted by hand
+      missed: "{count, plural, one {# missed post skipped} other {# missed posts skipped}}"
+      load_more: Load more
+    repeat:
+      once: Once
+      daily: Every day
+      weekly: Every week
+      monthly: Every month
+      interval: Every few days
+      summary_once: "Once, on {date} at {time}"
+      summary_daily: "Every day at {time}"
+      summary_weekly: "Every {days} at {time}"
+      summary_monthly: "On day {day} of every month at {time}"
+      summary_interval: "{count, plural, one {Every day at {time}} other {Every # days at {time}}}"
+    modal:
+      new_title: New schedule
+      edit_title: Edit schedule
+      title_label: Discussion title
+      body_label: First post
+      placeholders_help: "These fill in with the post's date: {list}"
+      tags_label: Tags
+      author_label: Post as
+      author_me: "{name} (you)"
+      when_legend: When
+      repeat_label: Repeat
+      date_label: Date
+      starts_label: Starting
+      time_label: Time
+      days_label: Days
+      month_day_label: Day of the month
+      month_day_help: In shorter months, a day past the end posts on the last day.
+      interval_label: Every how many days
+      timezone_label: Timezone
+      ends_label: Ends
+      ends_never: Never
+      ends_date: On a date
+      ends_count: After a number of posts
+      ends_on_label: Last date
+      max_runs_label: Number of posts
+      options_legend: When it posts
+      sticky: Make the new discussion sticky
+      locked: Lock the new discussion
+      unsticky_previous: Unsticky the previous one
+      lock_previous: Lock the previous one
+      preview_heading: Preview
+      preview_next: "Next post: {when}"
+      preview_then: "Then: {when}"
+      preview_none: Nothing to post with these dates.
+      preview_no_title: (no title yet)
+      create: Create schedule
+      save: Save
+
+  api:
+    invalid_tags: Choose tags from the list.
+    invalid_weekdays: Choose days from the list.
+    invalid_timezone: Choose a timezone from the list.
+    weekdays_required: Choose at least one day.
+    month_day_required: Choose a day of the month.
+    interval_required: Choose how many days apart.
+    ends_before_start: The last date is before the start.
+    author_gone: The account this schedule posts as no longer exists.
+    author_not_allowed: "{name} isn't an account moderators can post as. An admin can add it in the extension's settings."
+    author_cannot_start: "{name} doesn't have permission to start discussions."
+    author_cannot_start_in_tags: "{name} doesn't have permission to start discussions in: {tags}"
+    needs_tag: Choose at least one tag.
+    tag_missing: One of the chosen tags no longer exists.
+    already_posted: This was just posted. Wait a minute before posting it again.
+    interrupted: The run was cut off before the discussion was started.

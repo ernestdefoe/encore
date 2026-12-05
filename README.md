@@ -2,12 +2,16 @@
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg) [![Latest Stable Version](https://img.shields.io/packagist/v/ernestdefoe/almanac.svg)](https://packagist.org/packages/ernestdefoe/almanac)
 
-A [Flarum 2](https://flarum.org) extension. _One sentence on what it does for a forum._
+A [Flarum 2](https://flarum.org) extension: discussions that post themselves on a schedule. The weekly "What are you working on?" thread, a daily check-in, a monthly sale thread, or a one-off announcement at 9:00 on Friday, posted as a moderator or a bot account.
 
 ## What it does
 
-- **Items.** Members keep a list of items on the Items page (`/items`, linked in the sidebar). Each shows its author and when it was added; its owner or an administrator can delete it.
-- **Notifications.** Administrators are told when someone adds an item. Each member can turn that off in their notification settings.
+- **Schedules.** Moderators keep them on the Scheduled discussions page (`/almanac`, linked in the sidebar). Each has a title and first post, tags, the account it posts as, and a repeat rule: once, every day, every week on chosen days, every month on a day, or every few days, at a time in its own timezone. It can start and end on dates or stop after a number of posts.
+- **Placeholders.** `{date}`, `{weekday}`, `{day}`, `{month}`, `{year}`, `{week}`, `{time}` and `{count}` fill in with each post's date, in the forum's language; `{date:MMM D}` takes any [Carbon format](https://carbon.nesbot.com/docs/#api-localization). The form shows a live preview of the next post and the dates after it.
+- **Normal discussions.** Each post goes through Flarum's own discussion endpoint as its author, so approval, tag permissions, mentions, follows, notifications and search all work as if the author had posted it.
+- **Sticky and lock.** Optionally make the new discussion sticky or locked, and unsticky or lock the previous one when the next is posted (with Sticky and Lock enabled).
+- **Run log.** Every post (or failed attempt, with the reason) is logged, with a link to the discussion. Schedules can be paused, resumed, edited or posted right away with **Post now**.
+- **Posted once.** Each slot is claimed before its discussion is started, so two overlapping scheduler runs or a restart mid-run never post it twice. If the scheduler was down, only the latest missed post goes out, and the log says how many were skipped.
 
 ## Install
 
@@ -15,7 +19,11 @@ A [Flarum 2](https://flarum.org) extension. _One sentence on what it does for a 
 composer require ernestdefoe/almanac
 ```
 
-Then enable it in your admin panel under Extensions.
+Then enable it in your admin panel under Extensions. Posts go out from Flarum's scheduler, so the server needs its cron entry:
+
+```
+* * * * * cd /path/to/flarum && php flarum schedule:run >> /dev/null 2>&1
+```
 
 ## Update
 
@@ -27,8 +35,9 @@ php flarum cache:clear
 
 ## Settings
 
-- **Longest item title**: the most characters a title may have (100 by default, up to 200).
-- **Permissions**: who may add items (Members by default), on the Permissions page.
+- **Accounts moderators can post as**: usernames (a bot account, say). Moderators can always post as themselves.
+- **Forum timezone**: the timezone new schedules start in. Empty: each moderator's own.
+- **Permissions**: who can manage schedules ("Manage scheduled discussions", Moderators by default), on the Permissions page. The account a schedule posts as needs permission to start discussions in its tags.
 
 ## Links
 

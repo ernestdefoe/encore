@@ -1,27 +1,36 @@
 import app from 'flarum/admin/app';
 import Extend from 'flarum/common/extenders';
 
-/* Every setting and permission. The defaults live in extend.php (Extend\Settings), not here. */
+/* Every setting and permission. */
 export default [
   new Extend.Admin()
     .setting(
       () => ({
-        setting: 'ernestdefoe-almanac.title_max_length',
-        type: 'number',
-        min: 1,
-        max: 200,
-        label: app.translator.trans('ernestdefoe-almanac.admin.settings.title_max_length'),
-        help: app.translator.trans('ernestdefoe-almanac.admin.settings.title_max_length_help'),
+        setting: 'ernestdefoe-almanac.authors',
+        type: 'text',
+        label: app.translator.trans('ernestdefoe-almanac.admin.settings.authors'),
+        help: app.translator.trans('ernestdefoe-almanac.admin.settings.authors_help'),
+        placeholder: 'forumbot',
       }),
       100
     )
+    .setting(
+      () => ({
+        setting: 'ernestdefoe-almanac.timezone',
+        type: 'text',
+        label: app.translator.trans('ernestdefoe-almanac.admin.settings.timezone'),
+        help: app.translator.trans('ernestdefoe-almanac.admin.settings.timezone_help'),
+        placeholder: 'America/New_York',
+      }),
+      90
+    )
     .permission(
       () => ({
-        permission: 'ernestdefoe-almanac.create',
-        icon: 'fas fa-cube',
-        label: app.translator.trans('ernestdefoe-almanac.admin.permissions.create'),
+        permission: 'ernestdefoe-almanac.manage',
+        icon: 'fas fa-calendar-alt',
+        label: app.translator.trans('ernestdefoe-almanac.admin.permissions.manage'),
       }),
-      'start',
+      'moderate',
       50
     ),
 ];

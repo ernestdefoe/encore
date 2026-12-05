@@ -6,21 +6,21 @@ Composer prefixes match class names letter for letter, and the CI's standards jo
 
 ## What this extension is
 
-_Fill this in: what it does, for whom, and the decisions behind it._
+Scheduled, repeating discussions (asked for by andrewjs18, 2026-12-02: his moderator made a batch of
+threads, unapproved them, and approved each when due). Moderators with `ernestdefoe-almanac.manage`
+keep schedules on `/almanac`; `almanac:run` (every minute via Extend\Console, no arguments) posts what
+is due through core's DiscussionResource `create` endpoint as the author.
 
-It was generated from `ernestdefoe/flarum-extension-template`. The example **Item** (model, JSON:API
-resource `almanac-items`, policy, migration, `/items` page, admin setting, permission,
-notification and tests) shows every piece wired the Floxum-100 way: replace it with the real feature,
-keeping the shape.
-
-## First steps after generating
-
-1. Check the names: `extra.flarum-extension.title` in composer.json and the README heading come from the
-   repo name (a hyphenated name gives "Almanac"); fix the wording, description, icon and category.
-2. `composer install`
-3. `cd js && npm ci && npm run build`, then commit `js/dist`. The template's dist was built under the
-   template's own id, so CI's "committed js/dist must equal a fresh build" check fails until you do.
-4. Push. CI runs on git.ernestdefoe.online: `fj status`, `fj wait`, `fj log <repo> "<job name>"`.
+Decisions:
+- Idempotency = the claim: `almanac_runs` unique (schedule_id, slot_key), inserted (in a savepoint,
+  for PostgreSQL) BEFORE the discussion is started. A pending claim older than 10 minutes is settled
+  (matched to a discussion by author + title, else failed), never retried.
+- Catch-up: only the newest missed slot posts; `missed` on the run says how many were skipped.
+- Times: each schedule has its own IANA timezone (default: admin setting, else the browser's);
+  next_run_at/slot_at are UTC. Placeholders render with Carbon isoFormat in default_locale (no intl).
+- Sticky/lock are set on the columns directly (no "stickied" event post under a fresh thread).
+- Post now uses slot_key "manual Y-m-d H:i", so a double click within a minute posts once.
+- Poster resolves JsonApi lazily: JsonApi builds every resource, ScheduleResource included (cycle).
 
 ## Workflow
 

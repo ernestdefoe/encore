@@ -1,10 +1,9 @@
 import Extend from 'flarum/common/extenders';
-import Item from './models/Item';
-import ItemCreatedNotification from './components/ItemCreatedNotification';
+import Schedule from './models/Schedule';
+import Run from './models/Run';
 
-/* The declarative half of the forum: the model, the page (a lazy chunk, fetched when opened) and the notification. */
+/* The models and the schedules page (a lazy chunk, fetched when opened). */
 export default [
-  new Extend.Store().add('almanac-items', Item),
-  new Extend.Routes().add('ernestdefoe-almanac.items', '/items', () => import('./components/ItemsPage')),
-  new Extend.Notification().add('almanacItemCreated', ItemCreatedNotification),
+  new Extend.Store().add('almanac-schedules', Schedule).add('almanac-runs', Run),
+  new Extend.Routes().add('ernestdefoe-almanac.schedules', '/almanac', () => import('./components/SchedulesPage')),
 ];

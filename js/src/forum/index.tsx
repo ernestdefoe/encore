@@ -7,27 +7,17 @@ import type Mithril from 'mithril';
 export { default as extend } from './extend';
 
 app.initializers.add('ernestdefoe-almanac', () => {
-  // The items page in the sidebar, under All Discussions.
+  // The schedules page in the sidebar, for those who manage schedules. Read inside the hook: the
+  // forum payload is not loaded yet when initializers run.
   extend('flarum/forum/components/IndexSidebar', 'navItems', function (items: ItemList<Mithril.Children>) {
+    if (!app.forum.attribute<boolean>('almanacCanManage')) return;
+
     items.add(
-      'ernestdefoe-almanac-items',
-      <LinkButton href={app.route('ernestdefoe-almanac.items')} icon="fas fa-cube">
-        {app.translator.trans('ernestdefoe-almanac.forum.nav.items')}
+      'ernestdefoe-almanac',
+      <LinkButton href={app.route('ernestdefoe-almanac.schedules')} icon="fas fa-calendar-alt">
+        {app.translator.trans('ernestdefoe-almanac.forum.nav.schedules')}
       </LinkButton>,
-      85
+      -5
     );
   });
-
-  // Each member can turn the notification off in their settings.
-  extend(
-    'flarum/forum/components/NotificationGrid',
-    'notificationTypes',
-    function (items: ItemList<{ name: string; icon: string; label: Mithril.Children }>) {
-      items.add('almanacItemCreated', {
-        name: 'almanacItemCreated',
-        icon: 'fas fa-cube',
-        label: app.translator.trans('ernestdefoe-almanac.forum.notifications.item_created_preference'),
-      });
-    }
-  );
 });

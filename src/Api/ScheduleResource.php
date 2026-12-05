@@ -1,0 +1,364 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ErnestDefoe\Almanac\Api;
+
+use Carbon\Carbon;
+use Carbon\CarbonImmutable;
+use ErnestDefoe\Almanac\Authors;
+use ErnestDefoe\Almanac\Poster;
+use ErnestDefoe\Almanac\Recurrence;
+use ErnestDefoe\Almanac\Run;
+use ErnestDefoe\Almanac\Schedule;
+use ErnestDefoe\Almanac\Template;
+use Flarum\Api\Context;
+use Flarum\Api\Endpoint;
+use Flarum\Api\Resource\AbstractDatabaseResource;
+use Flarum\Api\Schema;
+use Flarum\Api\Sort\SortColumn;
+use Flarum\Discussion\Discussion;
+use Flarum\Formatter\Formatter;
+use Flarum\Foundation\ValidationException;
+use Flarum\Http\SlugManager;
+use Flarum\User\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
+use Laminas\Diactoros\Response\JsonResponse;
+use Symfony\Contracts\Translation\TranslatorInterface;
+use Tobyz\JsonApiServer\Context as BaseContext;
+
+/**
+ * The `almanac-schedules` type, for members with "Manage scheduled discussions".
+ *
+ * GET/POST          /api/almanac-schedules
+ * GET/PATCH/DELETE  /api/almanac-schedules/{id}
+ * POST              /api/almanac-schedules/preview    {data.attributes} → the next slot, rendered
+ * POST              /api/almanac-schedules/{id}/post  post now (its own slot, never a scheduled one)
+ *
+ * @extends AbstractDatabaseResource<Schedule>
+ */
+class ScheduleResource extends AbstractDatabaseResource
+{
+    public const PERMISSION = 'ernestdefoe-almanac.manage';
+
+    public function __construct(
+        private readonly Recurrence $recurrence,
+        private readonly Template $template,
+        private readonly Authors $authors,
+        private readonly Poster $poster,
+        private readonly Formatter $formatter,
+        private readonly SlugManager $slugs,
+        private readonly TranslatorInterface $translator,
+    ) {
+    }
+
+    public function type(): string
+    {
+        return 'almanac-schedules';
+    }
+
+    public function model(): string
+    {
+        return Schedule::class;
+    }
+
+    /** @param Builder<Schedule> $query */
+    public function scope(Builder $query, BaseContext $context): void
+    {
+        if (! $context->getActor()->can(self::PERMISSION)) {
+            // Nothing for anyone else (Laravel compiles an empty whereIn to a false condition).
+            $query->whereIn('id', []);
+        }
+    }
+
+    public function endpoints(): array
+    {
+        return [
+            Endpoint\Index::make()
+                ->authenticated()
+                ->can(self::PERMISSION)
+                ->defaultInclude(['author'])
+                ->eagerLoad(['author.groups', 'lastDiscussion'])
+                ->defaultSort('-createdAt')
+                ->paginate(50, 100),
+            Endpoint\Show::make()
+                ->authenticated()
+                ->can(self::PERMISSION)
+                ->defaultInclude(['author'])
+                ->eagerLoad(['lastDiscussion']),
+            Endpoint\Create::make()
+                ->authenticated()
+                ->can(self::PERMISSION)
+                ->defaultInclude(['author']),
+            Endpoint\Update::make()
+                ->authenticated()
+                ->can(self::PERMISSION)
+                ->defaultInclude(['author'])
+                ->eagerLoad(['lastDiscussion']),
+            Endpoint\Delete::make()
+                ->authenticated()
+                ->can(self::PERMISSION),
+            Endpoint\Endpoint::make('preview')
+                ->route('POST', '/preview')
+                ->authenticated()
+                ->can(self::PERMISSION)
+                ->action(fn (Context $context): array => $this->preview($context))
+                ->response(fn (BaseContext $context, array $data): JsonResponse => new JsonResponse(['data' => $data])),
+            Endpoint\Endpoint::make('post')
+                ->route('POST', '/{id}/post')
+                ->authenticated()
+                ->can(self::PERMISSION)
+                ->action(fn (Context $context): array => $this->postNow($context))
+                ->response(fn (BaseContext $context, array $data): JsonResponse => new JsonResponse(['data' => $data])),
+        ];
+    }
+
+    public function fields(): array
+    {
+        return [
+            Schema\Str::make('title')->requiredOnCreate()->writable()->minLength(1)->maxLength(200),
+            Schema\Str::make('body')->requiredOnCreate()->writable()->minLength(1)->maxLength(60000),
+            Schema\Arr::make('tagIds')
+                ->writable()
+                ->rule(fn () => fn (string $attribute, mixed $value, \Closure $fail) => $this->intList($value, 1, PHP_INT_MAX, 20) ?? $fail($this->translator->trans('ernestdefoe-almanac.api.invalid_tags')))
+                ->get(fn (Schedule $schedule): array => $schedule->tagIds())
+                ->set(function (Schedule $schedule, mixed $value): void {
+                    $schedule->tag_ids = (string) json_encode($this->intList($value, 1, PHP_INT_MAX, 20) ?? []);
+                }),
+            Schema\Str::make('frequency')->requiredOnCreate()->writable()->in(Schedule::FREQUENCIES),
+            Schema\Integer::make('intervalDays')->writable()->nullable()->min(1)->max(365),
+            Schema\Arr::make('weekdays')
+                ->writable()
+                ->rule(fn () => fn (string $attribute, mixed $value, \Closure $fail) => $this->intList($value, 1, 7, 7) ?? $fail($this->translator->trans('ernestdefoe-almanac.api.invalid_weekdays')))
+                ->get(fn (Schedule $schedule): array => $schedule->weekdayList())
+                ->set(function (Schedule $schedule, mixed $value): void {
+                    $days = $this->intList($value, 1, 7, 7) ?? [];
+                    sort($days);
+                    $schedule->weekdays = $days === [] ? null : implode(',', $days);
+                }),
+            Schema\Integer::make('monthDay')->writable()->nullable()->min(1)->max(31),
+            Schema\Str::make('timeOfDay')->requiredOnCreate()->writable()->regex('/^([01]\d|2[0-3]):[0-5]\d$/'),
+            Schema\Str::make('timezone')
+                ->requiredOnCreate()
+                ->writable()
+                ->maxLength(64)
+                ->rule(fn () => fn (string $attribute, mixed $value, \Closure $fail) => is_string($value) && Recurrence::validTimezone($value) ? null : $fail($this->translator->trans('ernestdefoe-almanac.api.invalid_timezone'))),
+            Schema\Date::make('startsOn')->requiredOnCreate()->writable(),
+            Schema\Date::make('endsOn')->writable()->nullable(),
+            Schema\Integer::make('maxRuns')->writable()->nullable()->min(1)->max(100000),
+            Schema\Boolean::make('sticky')->writable(),
+            Schema\Boolean::make('locked')->writable(),
+            Schema\Boolean::make('unstickyPrevious')->writable(),
+            Schema\Boolean::make('lockPrevious')->writable(),
+            Schema\Boolean::make('isPaused')->writable(),
+            Schema\Integer::make('authorId')->writable()->nullable(),
+
+            Schema\Integer::make('runCount'),
+            Schema\DateTime::make('nextRunAt'),
+            Schema\DateTime::make('lastRunAt'),
+            Schema\Str::make('lastError')->nullable(),
+            Schema\DateTime::make('createdAt'),
+            Schema\Str::make('lastDiscussionTitle')
+                ->nullable()
+                ->get(fn (Schedule $schedule): ?string => $schedule->lastDiscussion?->title),
+            Schema\Str::make('lastDiscussionSlug')
+                ->nullable()
+                ->get(fn (Schedule $schedule): ?string => $schedule->lastDiscussion instanceof Discussion
+                    ? $this->slugs->forResource(Discussion::class)->toSlug($schedule->lastDiscussion)
+                    : null),
+
+            Schema\Relationship\ToOne::make('author')->type('users')->includable(),
+        ];
+    }
+
+    /** @return list<SortColumn> */
+    public function sorts(): array
+    {
+        return [
+            SortColumn::make('createdAt'),
+            SortColumn::make('nextRunAt'),
+        ];
+    }
+
+    /** @param Context $context */
+    public function creating(object $model, BaseContext $context): ?object
+    {
+        $model->user_id = (int) $context->getActor()->id;
+        $model->author_id ??= (int) $context->getActor()->id;
+
+        return $model;
+    }
+
+    /** @param Context $context */
+    public function saving(object $model, BaseContext $context): ?object
+    {
+        $actor = $context->getActor();
+        $this->validate($model, $actor);
+
+        // A moderator who picks themself becomes the one the schedule posts for.
+        if ($model->author_id === (int) $actor->id) {
+            $model->user_id = (int) $actor->id;
+        }
+
+        // From now: slots that passed while it was paused or being edited are not posted late.
+        $model->next_run_at = $this->recurrence->next($model, Carbon::now());
+
+        return $model;
+    }
+
+    private function validate(Schedule $schedule, User $actor): void
+    {
+        $errors = [];
+        
+        if ($schedule->frequency === 'weekly' && $schedule->weekdayList() === []) {
+            $errors['weekdays'] = $this->translator->trans('ernestdefoe-almanac.api.weekdays_required');
+        }
+        if ($schedule->frequency === 'monthly' && $schedule->month_day === null) {
+            $errors['monthDay'] = $this->translator->trans('ernestdefoe-almanac.api.month_day_required');
+        }
+        if ($schedule->frequency === 'interval' && $schedule->interval_days === null) {
+            $errors['intervalDays'] = $this->translator->trans('ernestdefoe-almanac.api.interval_required');
+        }
+
+        if ($schedule->ends_on !== null && $schedule->ends_on->lessThan($schedule->starts_on)) {
+            $errors['endsOn'] = $this->translator->trans('ernestdefoe-almanac.api.ends_before_start');
+        }
+
+        // Pausing, resuming or rewording never fails on the author; choosing them or the tags does.
+        if ((! $schedule->exists || $schedule->isDirty(['author_id', 'tag_ids'])) && ($error = $this->authorError($schedule, $actor)) !== null) {
+            $errors['authorId'] = $error;
+        }
+
+        if ($errors !== []) {
+            throw new ValidationException($errors);
+        }
+    }
+
+    private function authorError(Schedule $schedule, User $actor): ?string
+    {
+        $author = $schedule->author_id !== null ? User::query()->find($schedule->author_id) : null;
+        if (! $author instanceof User) {
+            return $this->translator->trans('ernestdefoe-almanac.api.author_gone');
+        }
+
+        if ((int) $author->id !== (int) $actor->id && ! $this->authors->allows($schedule->user_id, (int) $author->id)) {
+            return $this->translator->trans('ernestdefoe-almanac.api.author_not_allowed', ['name' => $author->display_name]);
+        }
+
+        return $this->authors->problem($author, $schedule->tagIds());
+    }
+
+    /**
+     * The schedule as the form has it now, unsaved: its next slot and what it would post.
+     *
+     * @return array<string, mixed>
+     */
+    private function preview(Context $context): array
+    {
+        $attributes = Arr::get($context->body() ?? [], 'data.attributes', []);
+        $attributes = is_array($attributes) ? $attributes : [];
+        $id = Arr::get($context->body() ?? [], 'data.id');
+
+        $existing = is_numeric($id) ? Schedule::query()->find((int) $id) : null;
+        $schedule = $existing ?? new Schedule();
+        $schedule->title = mb_substr($this->str($attributes, 'title'), 0, 200);
+        $schedule->body = mb_substr($this->str($attributes, 'body'), 0, 60000);
+        $frequency = $this->str($attributes, 'frequency');
+        $schedule->frequency = in_array($frequency, Schedule::FREQUENCIES, true) ? $frequency : 'once';
+        $schedule->interval_days = is_numeric($attributes['intervalDays'] ?? null) ? max(1, min(365, (int) $attributes['intervalDays'])) : null;
+        $schedule->weekdays = implode(',', $this->intList($attributes['weekdays'] ?? [], 1, 7, 7) ?? []);
+        $schedule->month_day = is_numeric($attributes['monthDay'] ?? null) ? max(1, min(31, (int) $attributes['monthDay'])) : null;
+        $time = $this->str($attributes, 'timeOfDay');
+        $schedule->time_of_day = preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $time) === 1 ? $time : '09:00';
+        $tz = $this->str($attributes, 'timezone');
+        $schedule->timezone = Recurrence::validTimezone($tz) ? $tz : 'UTC';
+        $schedule->starts_on = $this->date($this->str($attributes, 'startsOn')) ?? CarbonImmutable::now();
+        $schedule->ends_on = $this->date($this->str($attributes, 'endsOn'));
+        $schedule->max_runs = is_numeric($attributes['maxRuns'] ?? null) ? max(1, (int) $attributes['maxRuns']) : null;
+        $schedule->run_count ??= 0;
+
+        $slot = $this->recurrence->next($schedule, Carbon::now());
+        $count = $schedule->run_count + 1;
+        $at = $slot ?? Carbon::now();
+
+        $upcoming = [];
+        for ($i = 0, $from = $slot; $from !== null && $i < 4; $i++) {
+            $from = $this->recurrence->next($schedule, $from);
+            if ($from !== null) {
+                $upcoming[] = $from->toIso8601String();
+            }
+        }
+
+        $body = $this->template->render($schedule->body, $schedule, $at, $count);
+
+        return [
+            'nextRunAt' => $slot?->toIso8601String(),
+            'following' => $upcoming,
+            'title' => $this->poster->title($schedule, $at, $count),
+            // Parsed and rendered by the forum's own formatter, as the post will be.
+            'bodyHtml' => $body === '' ? '' : $this->formatter->render($this->formatter->parse($body, null, $context->getActor())),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function postNow(Context $context): array
+    {
+        $schedule = $context->model;
+        if (! $schedule instanceof Schedule) {
+            throw new \Tobyz\JsonApiServer\Exception\NotFoundException();
+        }
+
+        $run = $this->poster->post($schedule, Carbon::now(), 0, true);
+        if ($run === null) {
+            throw new ValidationException(['schedule' => $this->translator->trans('ernestdefoe-almanac.api.already_posted')]);
+        }
+
+        if ($run->status === Run::FAILED) {
+            throw new ValidationException(['schedule' => (string) $run->message]);
+        }
+
+        // It counts toward "end after N posts".
+        if ($schedule->next_run_at !== null) {
+            $schedule->next_run_at = $this->recurrence->next($schedule, $schedule->next_run_at->copy()->subSecond());
+            $schedule->save();
+        }
+
+        return ['status' => $run->status, 'discussionId' => $run->discussion_id];
+    }
+
+    /** @return list<int>|null null when $value is not a list of whole numbers in range */
+    private function intList(mixed $value, int $min, int $max, int $most): ?array
+    {
+        if (! is_array($value) || count($value) > $most) {
+            return null;
+        }
+
+        $out = [];
+        foreach ($value as $item) {
+            if (! (is_int($item) || (is_string($item) && ctype_digit($item))) || (int) $item < $min || (int) $item > $max) {
+                return null;
+            }
+            $out[] = (int) $item;
+        }
+
+        return array_values(array_unique($out));
+    }
+
+    /** @param array<mixed> $attributes */
+    private function str(array $attributes, string $key): string
+    {
+        return is_string($attributes[$key] ?? null) ? trim($attributes[$key]) : '';
+    }
+
+    private function date(string $value): ?CarbonImmutable
+    {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
+            return null;
+        }
+
+        $date = CarbonImmutable::createFromFormat('Y-m-d', $value);
+
+        return $date instanceof CarbonImmutable ? $date->startOfDay() : null;
+    }
+}

@@ -1,9 +1,13 @@
 {
     "name": "ernestdefoe/almanac",
-    "description": "Almanac for Flarum 2.",
+    "description": "Discussions that post themselves on a schedule: weekly threads, daily check-ins, one-off announcements, posted as a moderator or a bot.",
     "keywords": [
         "flarum",
-        "flarum-extension"
+        "flarum-extension",
+        "schedule",
+        "recurring",
+        "discussions",
+        "automation"
     ],
     "type": "flarum-extension",
     "license": "MIT",
@@ -26,7 +30,11 @@
     },
     "require-dev": {
         "ernestdefoe/flarum-dev-kit": "^1.0",
+        "flarum/approval": "^2.0",
+        "flarum/lock": "^2.0",
         "flarum/phpstan": "^2.0",
+        "flarum/sticky": "^2.0",
+        "flarum/tags": "^2.0",
         "flarum/testing": "^2.0",
         "phpstan/phpstan-strict-rules": "^2.0"
     },
@@ -51,11 +59,15 @@
             "title": "Almanac",
             "category": "feature",
             "icon": {
-                "name": "fas fa-cube",
-                "backgroundColor": "#4d698e",
+                "name": "fas fa-calendar-alt",
+                "backgroundColor": "#3d6b5a",
                 "color": "#ffffff"
             },
-            "optional-dependencies": []
+            "optional-dependencies": [
+                "flarum/tags",
+                "flarum/sticky",
+                "flarum/lock"
+            ]
         }
     },
     "config": {
@@ -82,5 +94,10 @@
         "analyse:phpstan": "Run static analysis"
     },
     "minimum-stability": "beta",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "suggest": {
+        "flarum/tags": "Post each schedule into chosen tags.",
+        "flarum/sticky": "Sticky new posts, unsticky the previous one.",
+        "flarum/lock": "Lock new posts or the previous one."
+    }
 }

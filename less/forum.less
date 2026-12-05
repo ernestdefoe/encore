@@ -1,31 +1,138 @@
 // Every colour comes from Flarum 2's CSS properties, so themes, dark mode and a coloured header
 // carry over. Link-like text is prefixed with html:not(#x-hi) to beat themes that recolour links.
-.ItemsPage {
+.AlmanacPage {
   color: var(--text-color);
+
+  &-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
 
   &-heading {
     color: var(--heading-color, var(--text-color));
-    margin: 0 0 16px;
+    margin: 0;
   }
 
-  &-form {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 20px;
-
-    .FormControl {
-      flex: 1;
-      min-width: 0;
-    }
+  &-subheading {
+    color: var(--heading-color, var(--text-color));
+    font-size: 18px;
+    margin: 32px 0 12px;
   }
 
+  &-intro,
   &-empty {
     color: var(--muted-color);
   }
+}
 
+.AlmanacList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.AlmanacCard {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding: 16px;
+  margin-bottom: 12px;
+  border: 1px solid var(--control-bg);
+  border-radius: var(--border-radius, 6px);
+  background: var(--body-bg);
+  color: var(--text-color);
+
+  &.is-paused {
+    opacity: 0.75;
+  }
+
+  &-main {
+    flex: 1 1 320px;
+    min-width: 0;
+  }
+
+  &-title {
+    margin: 0 0 4px;
+    font-size: 16px;
+    color: var(--text-color);
+    overflow-wrap: anywhere;
+  }
+
+  &-rule,
+  &-tz {
+    color: var(--muted-color);
+    margin: 0 0 10px;
+  }
+
+  &-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(~"min(160px, 100%)", 1fr));
+    gap: 8px 16px;
+    margin: 0;
+
+    > div {
+      min-width: 0;
+    }
+
+    dt {
+      color: var(--muted-color);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    dd {
+      margin: 2px 0 0;
+      color: var(--text-color);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  html:not(#x-hi) &-link {
+    color: var(--link-color, var(--primary-color));
+    font-weight: 600;
+  }
+
+  &-ago {
+    color: var(--muted-color);
+  }
+
+  &-error {
+    margin: 12px 0 0;
+    padding: 8px 12px;
+    border-left: 3px solid #d83e3e;
+    background: var(--control-bg);
+    color: var(--text-color);
+  }
+
+  &-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 6px;
+    flex: 0 1 auto;
+  }
+}
+
+.AlmanacBadge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: middle;
+  background: var(--control-bg);
+  color: var(--control-color);
+}
+
+.AlmanacLog {
   &-list {
     list-style: none;
-    margin: 0;
+    margin: 0 0 12px;
     padding: 0;
   }
 
@@ -34,16 +141,19 @@
     flex-wrap: wrap;
     align-items: baseline;
     gap: 4px 12px;
-    padding: 12px 0;
+    padding: 10px 0;
     border-bottom: 1px solid var(--control-bg);
   }
 
   &-title {
-    flex: 1 1 200px;
+    flex: 1 1 220px;
     min-width: 0;
     overflow-wrap: anywhere;
     color: var(--text-color);
-    font-weight: bold;
+  }
+
+  html:not(#x-hi) &-link {
+    color: var(--link-color, var(--primary-color));
   }
 
   &-meta {
@@ -51,7 +161,166 @@
     font-size: 13px;
   }
 
-  html:not(#x-hi) &-delete {
+  &-message {
+    flex-basis: 100%;
+    color: var(--text-color);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+}
+
+.AlmanacStatus {
+  flex: 0 0 auto;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--control-bg);
+  color: var(--control-color);
+
+  &--posted {
+    box-shadow: inset 3px 0 0 #3a9a6a;
+  }
+
+  &--failed {
+    box-shadow: inset 3px 0 0 #d83e3e;
+  }
+}
+
+.AlmanacModal {
+  &-body {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 24px;
+    color: var(--text-color);
+
+    @media (max-width: 767px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  &-fields {
+    min-width: 0;
+
+    fieldset {
+      border: 0;
+      margin: 0 0 12px;
+      padding: 0;
+    }
+
+    legend {
+      font-weight: bold;
+      margin-bottom: 8px;
+      color: var(--text-color);
+    }
+  }
+
+  &-label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 5px;
+    color: var(--text-color);
+  }
+
+  &-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(~"min(140px, 100%)", 1fr));
+    gap: 0 12px;
+
+    > * {
+      min-width: 0;
+    }
+  }
+
+  &-number {
+    max-width: 120px;
+  }
+
+  &-days,
+  &-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  &-options .Checkbox {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--text-color);
+  }
+
+  &-actions {
+    margin-top: 8px;
+  }
+
+  .Select,
+  select.FormControl {
+    max-width: 100%;
+  }
+}
+
+.AlmanacChip {
+  padding: 5px 12px;
+  border-radius: 16px;
+  border: 1px solid var(--control-bg);
+  background: var(--body-bg);
+  color: var(--control-color);
+  cursor: pointer;
+  font-size: 13px;
+
+  &.is-on {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    color: var(--button-primary-color, #fff);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+}
+
+.AlmanacPreview {
+  min-width: 0;
+  align-self: start;
+  padding: 14px;
+  border-radius: var(--border-radius, 6px);
+  background: var(--control-bg);
+  color: var(--text-color);
+
+  &-heading {
+    margin: 0 0 8px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
     color: var(--muted-color);
+  }
+
+  &-content.is-stale {
+    opacity: 0.6;
+  }
+
+  &-when,
+  &-following {
+    margin: 0 0 6px;
+    font-size: 13px;
+    color: var(--muted-color);
+  }
+
+  &-title {
+    margin: 12px 0 8px;
+    font-size: 17px;
+    color: var(--text-color);
+    overflow-wrap: anywhere;
+  }
+
+  &-empty {
+    color: var(--muted-color);
+    font-weight: normal;
+  }
+
+  &-body {
+    color: var(--text-color);
+    overflow-wrap: anywhere;
   }
 }
