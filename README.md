@@ -4,6 +4,8 @@
 
 A [Flarum 2](https://flarum.org) extension: discussions that post themselves on a schedule. The weekly "What are you working on?" thread, a daily check-in, a monthly sale thread, or a one-off announcement at 9:00 on Friday, posted as a moderator or a bot account.
 
+![Schedules and the run log](screenshots/schedules.png)
+
 ## What it does
 
 - **Schedules.** Moderators keep them on the Scheduled discussions page (`/encore`, linked in the sidebar). Each has a title and first post, tags, the account it posts as, and a repeat rule: once, every day, every week on chosen days, every month on a day, or every few days, at a time in its own timezone. It can start and end on dates or stop after a number of posts.
@@ -15,10 +17,16 @@ A [Flarum 2](https://flarum.org) extension: discussions that post themselves on 
 - **Run log.** Every post (or failed attempt, with the reason) is logged, with a link to the discussion. Schedules can be paused, resumed, edited or posted right away with **Post now**.
 - **Posted once.** Each slot is claimed before its discussion is started, so two overlapping scheduler runs or a restart mid-run never post it twice. If the scheduler was down, only the latest missed post goes out, and the log says how many were skipped.
 
+![The schedule form with its live preview](screenshots/form.png)
+
+<img src="screenshots/phone-dark.png" width="300" alt="Schedules on a phone, dark mode"> <img src="screenshots/phone.png" width="300" alt="The form's options and preview on a phone">
+
 ## Install
 
 ```sh
 composer require ernestdefoe/encore
+php flarum migrate
+php flarum cache:clear
 ```
 
 Then enable it in your admin panel under Extensions. Posts go out from Flarum's scheduler, so the server needs its cron entry:
@@ -36,6 +44,8 @@ php flarum cache:clear
 ```
 
 ## Settings
+
+![The settings](screenshots/admin.png)
 
 - **Accounts moderators can post as**: usernames (a bot account, say). Moderators can always post as themselves.
 - **Forum timezone**: the timezone new schedules start in. Empty: each moderator's own.
