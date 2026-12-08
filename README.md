@@ -11,7 +11,7 @@ A [Flarum 2](https://flarum.org) extension: discussions that post themselves on 
 - **Schedules.** Moderators keep them on the Scheduled discussions page (`/encore`, linked in the sidebar). Each has a title and first post, tags, the account it posts as, and a repeat rule: once, every day, every week on chosen days, every month on a day, or every few days, at a time in its own timezone. It can start and end on dates or stop after a number of posts.
 - **Placeholders.** `{date}`, `{weekday}`, `{day}`, `{month}`, `{year}`, `{week}`, `{time}` and `{count}` fill in with each post's date, in the forum's language; `{date:MMM D}` takes any [Carbon format](https://carbon.nesbot.com/docs/#api-localization). The form shows a live preview of the next post and the dates after it.
 - **Normal discussions.** Each post goes through Flarum's own discussion endpoint as its author, so approval, tag permissions, mentions, follows, notifications and search all work as if the author had posted it.
-- **Sticky and lock.** Optionally make the new discussion sticky or locked, and unsticky or lock the previous one when the next is posted (with Sticky and Lock enabled). The moderator who set up the schedule needs those permissions; if they don't have them, the discussion is still posted and the run log says why.
+- **Sticky and lock.** Optionally make the new discussion sticky or locked, and unsticky or lock the previous one when the next is posted (with Sticky and Lock enabled). The moderator who set up the schedule needs those permissions; if they don't have them, the discussion is still posted and the run log says why. Encore sets the sticky and locked flags on the discussion itself instead of through the Sticky and Lock extensions' actions, so a brand-new thread doesn't open with a "stickied" or "locked" event post under it.
 - **Your words stay yours.** A schedule that posts as a moderator can only be reworded by that moderator or an admin. Schedules that post as the admin's accounts are shared by the whole team.
 - **Normal limits apply.** The posting account is held to the forum's usual rules (approval, flood limits, Trust Levels' daily caps). If a post is refused, the run fails with the forum's own reason on the schedule and in the log, and the next post goes out on time. Give a bot account a group those limits skip.
 - **Run log.** Every post (or failed attempt, with the reason) is logged, with a link to the discussion. Schedules can be paused, resumed, edited or posted right away with **Post now**.
@@ -49,6 +49,7 @@ php flarum cache:clear
 
 - **Accounts moderators can post as**: usernames (a bot account, say). Moderators can always post as themselves.
 - **Forum timezone**: the timezone new schedules start in. Empty: each moderator's own.
+- **Keep the run log for**: how many days of run log to keep (365 by default, 7 to 3650).
 - **Permissions**: who can manage schedules ("Manage scheduled discussions", Moderators by default), on the Permissions page. The account a schedule posts as needs permission to start discussions in its tags.
 
 ## Links

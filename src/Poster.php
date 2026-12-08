@@ -65,7 +65,7 @@ class Poster
 
     public function title(Schedule $schedule, CarbonInterface $slot, int $count): string
     {
-        return mb_substr(trim($this->template->render($schedule->title, $schedule, $slot, $count)), 0, 200);
+        return mb_substr(trim($this->template->render($schedule->title, $schedule, $slot, $count)), 0, Schedule::TITLE_MAX);
     }
 
     private function claim(Schedule $schedule, CarbonInterface $slot, int $missed, bool $manual, string $title): ?Run

@@ -39,6 +39,10 @@ return [
 
     new Extend\Locales(__DIR__.'/locale'),
 
+    // String literal, not Runner::KEEP_DAYS_DEFAULT: extend.php must not autoload our classes at boot.
+    (new Extend\Settings())
+        ->default('ernestdefoe-encore.log_days', 365),
+
     new Extend\ApiResource(ScheduleResource::class),
     new Extend\ApiResource(RunResource::class),
 

@@ -24,6 +24,17 @@ export default [
       }),
       90
     )
+    .setting(
+      () => ({
+        setting: 'ernestdefoe-encore.log_days',
+        type: 'number',
+        min: 7,
+        max: 3650,
+        label: app.translator.trans('ernestdefoe-encore.admin.settings.log_days'),
+        help: app.translator.trans('ernestdefoe-encore.admin.settings.log_days_help'),
+      }),
+      80
+    )
     .permission(
       () => ({
         permission: 'ernestdefoe-encore.manage',

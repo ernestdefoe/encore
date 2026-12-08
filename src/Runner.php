@@ -7,6 +7,7 @@ namespace ErnestDefoe\Encore;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Flarum\Discussion\Discussion;
+use Flarum\Settings\SettingsRepositoryInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -21,8 +22,12 @@ class Runner
     /** A pending claim older than this was cut off (a deploy, a crash) and is settled, never retried. */
     private const STALE_MINUTES = 10;
 
-    /** The run log keeps a year; each schedule's last post stays on the schedule itself. */
-    private const KEEP_DAYS = 365;
+    /** Run log retention (setting `ernestdefoe-encore.log_days`), clamped; each schedule's last post stays on the schedule itself. */
+    public const KEEP_DAYS_DEFAULT = 365;
+
+    private const KEEP_DAYS_MIN = 7;
+
+    private const KEEP_DAYS_MAX = 3650;
 
     /** How many schedules one tick posts; the rest wait a minute. */
     private const BATCH = 25;
@@ -32,6 +37,7 @@ class Runner
         private readonly Poster $poster,
         private readonly LoggerInterface $log,
         private readonly TranslatorInterface $translator,
+        private readonly SettingsRepositoryInterface $settings,
     ) {
     }
 
@@ -40,7 +46,7 @@ class Runner
     {
         $now ??= Carbon::now();
         $this->settleInterrupted($now);
-        Run::query()->where('created_at', '<', $now->copy()->subDays(self::KEEP_DAYS))->delete();
+        Run::query()->where('created_at', '<', $now->copy()->subDays($this->keepDays()))->delete();
 
         $due = Schedule::query()
             ->where('is_paused', false)
@@ -114,5 +120,13 @@ class Runner
             }
             $run->save();
         }
+    }
+
+    private function keepDays(): int
+    {
+        $value = $this->settings->get('ernestdefoe-encore.log_days');
+        $days = is_numeric($value) ? (int) $value : 0;
+
+        return $days > 0 ? max(self::KEEP_DAYS_MIN, min(self::KEEP_DAYS_MAX, $days)) : self::KEEP_DAYS_DEFAULT;
     }
 }

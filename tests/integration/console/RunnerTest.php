@@ -181,4 +181,21 @@ class RunnerTest extends EncoreTestCase
 
         $this->assertStringContainsString('slot 2026-12-05 09:00 posted', $output->fetch());
     }
+
+    #[Test]
+    public function the_run_log_keeps_as_many_days_as_the_setting_says(): void
+    {
+        $this->setting('ernestdefoe-encore.log_days', '30');
+        $schedule = $this->schedule(['is_paused' => true]);
+        foreach (['old' => '2026-10-01 09:00:00', 'recent' => '2026-11-20 09:00:00'] as $key => $at) {
+            $this->database()->table('encore_runs')->insert([
+                'schedule_id' => $schedule->id, 'slot_key' => $key, 'slot_at' => $at,
+                'title' => $key, 'status' => Run::POSTED, 'created_at' => $at,
+            ]);
+        }
+
+        $this->tick('2026-12-05 09:00:00');
+
+        $this->assertSame(['recent'], Run::query()->pluck('slot_key')->all());
+    }
 }

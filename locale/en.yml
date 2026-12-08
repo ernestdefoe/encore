@@ -7,6 +7,8 @@ ernestdefoe-encore:
       authors_help: Usernames, separated by commas (a bot account, say). Moderators can always post as themselves.
       timezone: Forum timezone
       timezone_help: "The timezone new schedules start in, like America/New_York. Empty: each moderator's own."
+      log_days: Keep the run log for (days)
+      log_days_help: Older entries are removed. Each schedule keeps its last post either way. 7 to 3650 days.
 
   forum:
     nav:
