@@ -11,6 +11,7 @@ use ErnestDefoe\Encore\Tags\TagRules;
 use Flarum\Api\JsonApi;
 use Flarum\Api\Resource\DiscussionResource;
 use Flarum\Discussion\Discussion;
+use Flarum\Foundation\ErrorHandling\Registry;
 use Flarum\Foundation\ValidationException;
 use Flarum\User\User;
 use Illuminate\Contracts\Container\Container;
@@ -42,6 +43,7 @@ class Poster
         private readonly Dispatcher $events,
         private readonly TranslatorInterface $translator,
         private readonly LoggerInterface $log,
+        private readonly Registry $errors,
     ) {
     }
 
@@ -171,6 +173,20 @@ class Poster
             return implode(' ', array_map(fn (mixed $error): string => is_array($error) && is_string($error['detail'] ?? null) ? $error['detail'] : '', $e->errors));
         }
 
-        return $e->getMessage() !== '' ? $e->getMessage() : $e::class;
+        // Anything else is shown to moderators, so never its raw message (a database error's has the
+        // SQL in it): a refusal Flarum knows gets its own line, an unexpected error a generic one.
+        // The full message goes to the forum's log either way.
+        $handled = $this->errors->handle($e);
+        if ($handled->shouldBeReported()) {
+            $this->log->error('[encore] posting failed', ['exception' => $e]);
+
+            return $this->translator->trans('ernestdefoe-encore.api.post_error');
+        }
+
+        return match ($handled->getType()) {
+            'permission_denied' => $this->translator->trans('ernestdefoe-encore.api.post_permission_denied'),
+            'too_many_requests' => $this->translator->trans('ernestdefoe-encore.api.post_too_fast'),
+            default => $this->translator->trans('ernestdefoe-encore.api.post_refused', ['reason' => $handled->getType()]),
+        };
     }
 }

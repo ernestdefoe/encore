@@ -198,4 +198,21 @@ class RunnerTest extends EncoreTestCase
 
         $this->assertSame(['recent'], Run::query()->pluck('slot_key')->all());
     }
+
+    #[Test]
+    public function an_unexpected_error_is_logged_but_its_message_never_reaches_the_run_log(): void
+    {
+        $this->extend((new \Flarum\Extend\Event())->listen(\Flarum\Discussion\Event\Saving::class, function (): void {
+            throw new \RuntimeException('SQLSTATE[42S02]: select * from secret_table');
+        }));
+        $this->loadStrings();
+        $this->schedule();
+
+        $this->tick('2026-12-05 09:00:00');
+
+        $run = Run::query()->firstOrFail();
+        $this->assertSame(Run::FAILED, $run->status);
+        $this->assertStringNotContainsString('secret_table', (string) $run->message);
+        $this->assertStringContainsString("The details are in the forum's log", (string) $run->message);
+    }
 }

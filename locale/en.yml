@@ -103,6 +103,10 @@ ernestdefoe-encore:
     interval_required: Choose how many days apart.
     ends_before_start: The last date is before the start.
     author_gone: The account this schedule posts as no longer exists.
+    post_error: Something went wrong while posting. The details are in the forum's log.
+    post_permission_denied: The account this schedule posts as isn't allowed to start this discussion.
+    post_too_fast: The account this schedule posts as hit the forum's posting limit. Put it in a group that limit skips.
+    post_refused: "The forum refused the post ({reason})."
     author_not_allowed: "{name} isn't an account moderators can post as. An admin can add it in the extension's settings."
     author_cannot_start: "{name} doesn't have permission to start discussions."
     author_cannot_start_in_tags: "{name} doesn't have permission to start discussions in: {tags}"
