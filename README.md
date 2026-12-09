@@ -1,5 +1,7 @@
 # Encore
 
+[![Floxum code review](https://floxum.com/extension/ernestdefoe/encore/badge/review)](https://floxum.com/extension/ernestdefoe/encore#code-review)
+
 ![License](https://img.shields.io/badge/license-MIT-blue.svg) [![Latest Stable Version](https://img.shields.io/packagist/v/ernestdefoe/encore.svg)](https://packagist.org/packages/ernestdefoe/encore)
 
 A [Flarum 2](https://flarum.org) extension: discussions that post themselves on a schedule. The weekly "What are you working on?" thread, a daily check-in, a monthly sale thread, or a one-off announcement at 9:00 on Friday, posted as a moderator or a bot account.
