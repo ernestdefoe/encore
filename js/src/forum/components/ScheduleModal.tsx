@@ -398,7 +398,11 @@ export default class ScheduleModal extends FormModal<Attrs> {
           min: { primary: app.forum.attribute<number>('minPrimaryTags'), secondary: app.forum.attribute<number>('minSecondaryTags') },
         },
         canSelect: (tag: Tag) => tag.canStartDiscussion(),
-        onsubmit: (tags: Tag[]) => this.set('tagIds', tags.map((tag) => Number(tag.id()))),
+        onsubmit: (tags: Tag[]) =>
+          this.set(
+            'tagIds',
+            tags.map((tag) => Number(tag.id()))
+          ),
       },
       true
     );
