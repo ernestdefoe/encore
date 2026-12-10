@@ -413,7 +413,12 @@ export default class ScheduleModal extends FormModal<Attrs> {
     const part = (kind: 'primary' | 'secondary'): string | null => {
       const min = app.forum.attribute<number>(`min${kind === 'primary' ? 'Primary' : 'Secondary'}Tags`) ?? 0;
       const max = app.forum.attribute<number>(`max${kind === 'primary' ? 'Primary' : 'Secondary'}Tags`) ?? 0;
-      const words = { kind: text(`ernestdefoe-encore.forum.modal.tag_kind_${kind}`), min, max };
+      const words = {
+        kind:
+          kind === 'primary' ? text('ernestdefoe-encore.forum.modal.tag_kind_primary') : text('ernestdefoe-encore.forum.modal.tag_kind_secondary'),
+        min,
+        max,
+      };
       if (max <= 0) return null;
       if (min === max) return text('ernestdefoe-encore.forum.modal.rule_exact', words);
       if (min <= 0) return text('ernestdefoe-encore.forum.modal.rule_up_to', words);

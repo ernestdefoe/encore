@@ -61,24 +61,32 @@ class FlarumTags implements TagRules
     {
         $min = $this->number("flarum-tags.min_{$kind}_tags");
         $max = $this->number("flarum-tags.max_{$kind}_tags");
-        if ($count >= $min && $count <= $max) {
+
+        // No rule set (a forum that never saved the tag settings): nothing to hold the schedule to.
+        if ($min === null || $max === null || ($count >= $min && $count <= $max)) {
             return null;
         }
 
-        $words = ['kind' => $this->translator->trans("ernestdefoe-encore.api.tag_kind_$kind"), 'count' => $count, 'min' => $min, 'max' => $max];
-        $key = match (true) {
-            $max === 0 => 'tag_count_none',
-            $min === $max => 'tag_count_exact',
-            default => 'tag_count_between',
-        };
+        $words = [
+            'kind' => $kind === 'primary'
+                ? $this->translator->trans('ernestdefoe-encore.api.tag_kind_primary')
+                : $this->translator->trans('ernestdefoe-encore.api.tag_kind_secondary'),
+            'count' => $count,
+            'min' => $min,
+            'max' => $max,
+        ];
 
-        return $this->translator->trans("ernestdefoe-encore.api.$key", $words);
+        return match (true) {
+            $max === 0 => $this->translator->trans('ernestdefoe-encore.api.tag_count_none', $words),
+            $min === $max => $this->translator->trans('ernestdefoe-encore.api.tag_count_exact', $words),
+            default => $this->translator->trans('ernestdefoe-encore.api.tag_count_between', $words),
+        };
     }
 
-    private function number(string $key): int
+    private function number(string $key): ?int
     {
         $value = $this->settings->get($key);
 
-        return is_numeric($value) ? (int) $value : 0;
+        return is_numeric($value) ? (int) $value : null;
     }
 }
