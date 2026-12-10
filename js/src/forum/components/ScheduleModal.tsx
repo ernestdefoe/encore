@@ -8,6 +8,7 @@ import classList from 'flarum/common/utils/classList';
 import type Model from 'flarum/common/Model';
 import type Mithril from 'mithril';
 import type Schedule from '../models/Schedule';
+import type Tag from 'ext:flarum/tags/common/models/Tag';
 import { defaultTimezone, t, text, timezones, weekdayName, when } from '../util';
 
 interface Attrs extends IFormModalAttrs {
@@ -356,9 +357,8 @@ export default class ScheduleModal extends FormModal<Attrs> {
   tagPicker(): Mithril.Children {
     if (!('flarum-tags' in flarum.extensions)) return null;
 
-    const tags = (app.store.all('tags') as Model[])
-      .filter((tag) => !tag.attribute('isHidden') || this.form.tagIds.includes(Number(tag.id())))
-      .sort((a, b) => (a.attribute<number | null>('position') ?? 999) - (b.attribute<number | null>('position') ?? 999));
+    const rule = this.tagRule();
+    const chosen = this.form.tagIds.map((id) => app.store.getById<Tag>('tags', String(id))).filter((tag): tag is Tag => !!tag);
 
     return (
       <div className="Form-group">
@@ -366,23 +366,63 @@ export default class ScheduleModal extends FormModal<Attrs> {
           {t('ernestdefoe-encore.forum.modal.tags_label')}
         </span>
         <div className="EncoreModal-tags" role="group" aria-labelledby="encore-tags-label">
-          {tags.map((tag) => {
-            const id = Number(tag.id());
-            const on = this.form.tagIds.includes(id);
-            return (
-              <button
-                type="button"
-                className={classList('EncoreChip', on && 'is-on')}
-                aria-pressed={on ? 'true' : 'false'}
-                onclick={() => this.set('tagIds', on ? this.form.tagIds.filter((other) => other !== id) : [...this.form.tagIds, id])}
-              >
-                {tag.attribute<string>('name')}
-              </button>
-            );
-          })}
+          {chosen.map((tag) => (
+            <span className="EncoreChip is-on">{tag.name()}</span>
+          ))}
+          <Button className="Button Button--link EncoreModal-chooseTags" icon="fas fa-tag" onclick={() => this.chooseTags(chosen)}>
+            {t(chosen.length ? 'ernestdefoe-encore.forum.modal.change_tags' : 'ernestdefoe-encore.forum.modal.choose_tags')}
+          </Button>
         </div>
+        {rule ? <p className="helpText">{rule}</p> : null}
       </div>
     );
+  }
+
+  /**
+   * Core's tag picker with the composer's limits, stacked over this form. Bypassing the counts is offered
+   * only when the schedule posts as you and you may bypass them: the server checks the posting account.
+   */
+  chooseTags(selected: Tag[]) {
+    const bypass = !!app.forum.attribute('canBypassTagCounts') && this.form.authorId === Number(app.session.user!.id());
+
+    app.modal.show(
+      () => import('ext:flarum/tags/common/components/TagSelectionModal'),
+      {
+        title: text('ernestdefoe-encore.forum.modal.choose_tags'),
+        selectedTags: selected,
+        requireParentTag: true,
+        allowResetting: bypass,
+        limits: {
+          allowBypassing: bypass,
+          max: { primary: app.forum.attribute<number>('maxPrimaryTags'), secondary: app.forum.attribute<number>('maxSecondaryTags') },
+          min: { primary: app.forum.attribute<number>('minPrimaryTags'), secondary: app.forum.attribute<number>('minSecondaryTags') },
+        },
+        canSelect: (tag: Tag) => tag.canStartDiscussion(),
+        onsubmit: (tags: Tag[]) => this.set('tagIds', tags.map((tag) => Number(tag.id()))),
+      },
+      true
+    );
+  }
+
+  /** The forum's tag counts in words, so the rule is visible before saving. */
+  tagRule(): string {
+    const part = (kind: 'primary' | 'secondary'): string | null => {
+      const min = app.forum.attribute<number>(`min${kind === 'primary' ? 'Primary' : 'Secondary'}Tags`) ?? 0;
+      const max = app.forum.attribute<number>(`max${kind === 'primary' ? 'Primary' : 'Secondary'}Tags`) ?? 0;
+      const words = { kind: text(`ernestdefoe-encore.forum.modal.tag_kind_${kind}`), min, max };
+      if (max <= 0) return null;
+      if (min === max) return text('ernestdefoe-encore.forum.modal.rule_exact', words);
+      if (min <= 0) return text('ernestdefoe-encore.forum.modal.rule_up_to', words);
+      return text('ernestdefoe-encore.forum.modal.rule_between', words);
+    };
+
+    const primary = part('primary');
+    const secondary = part('secondary');
+    if (primary && secondary) return text('ernestdefoe-encore.forum.modal.tags_rule_both', { primary, secondary });
+
+    const rule = primary ?? secondary;
+
+    return rule ? text('ernestdefoe-encore.forum.modal.tags_rule_one', { rule }) : '';
   }
 
   /** Myself, the admin's accounts, and whoever the schedule posts as now. Keys are strings so the order holds. */

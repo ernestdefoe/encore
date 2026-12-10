@@ -63,6 +63,15 @@ ernestdefoe-encore:
       body_label: First post
       placeholders_help: "These fill in with the post's date: {list}"
       tags_label: Tags
+      choose_tags: Choose tags
+      change_tags: Change tags
+      tag_kind_primary: primary
+      tag_kind_secondary: secondary
+      rule_exact: "exactly {min, plural, one {# {kind} tag} other {# {kind} tags}}"
+      rule_between: "{min} to {max} {kind} tags"
+      rule_up_to: "up to {max} {kind} tags"
+      tags_rule_both: "New discussions here need {primary} and {secondary}."
+      tags_rule_one: "New discussions here need {rule}."
       author_label: Post as
       author_me: "{name} (you)"
       when_legend: When
@@ -113,6 +122,13 @@ ernestdefoe-encore:
     author_cannot_start_in_tags: "{name} doesn't have permission to start discussions in: {tags}"
     author_only: "This schedule posts as {name}, so only {name} or an admin can change its title, first post or tags."
     needs_tag: Choose at least one tag.
+    tag_kind_primary: primary
+    tag_kind_secondary: secondary
+    tag_count_exact: "This forum needs exactly {min, plural, one {# {kind} tag} other {# {kind} tags}} on a new discussion; this schedule has {count}."
+    tag_count_between: "This forum needs {min} to {max} {kind} tags on a new discussion; this schedule has {count}."
+    tag_count_none: "This forum doesn't allow {kind} tags on a new discussion; this schedule has {count}."
+    post_tags_refused: "The forum's tag rules refused the post. Change the tags in Edit."
+    fix_in_edit: Change it in Edit.
     cannot_sticky: "Posted, but not made sticky: {name} doesn't have permission to sticky discussions here."
     cannot_lock: "Posted, but not locked: {name} doesn't have permission to lock discussions here."
     tag_missing: One of the chosen tags no longer exists.

@@ -261,7 +261,18 @@
   &-tags {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 6px;
+
+    span.EncoreChip {
+      cursor: default;
+    }
+  }
+
+  // Themes recolour link buttons: keep this one on the forum's primary colour.
+  html:not(#x-hi) & .EncoreModal-chooseTags {
+    color: var(--primary-color);
+    padding: 5px 4px;
   }
 
   &-options .Checkbox {

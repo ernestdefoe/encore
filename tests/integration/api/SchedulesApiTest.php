@@ -161,6 +161,47 @@ class SchedulesApiTest extends EncoreTestCase
     }
 
     #[Test]
+    public function the_forums_tag_counts_are_checked_when_saving_and_said_plainly_when_posting(): void
+    {
+        // Before the app boots: settings and fixtures given later are ignored.
+        foreach (['min_primary_tags' => 1, 'max_primary_tags' => 1, 'min_secondary_tags' => 1, 'max_secondary_tags' => 3] as $key => $value) {
+            $this->setting("flarum-tags.$key", (string) $value);
+        }
+        $this->prepareDatabase(['tags' => [
+            ['id' => 5, 'name' => 'Weekly', 'slug' => 'weekly', 'position' => 0],
+            ['id' => 6, 'name' => 'News', 'slug' => 'news', 'position' => 1],
+            ['id' => 7, 'name' => 'SOTD', 'slug' => 'sotd', 'position' => null],
+        ]]);
+        $this->loadStrings();
+        Carbon::setTestNow('2026-12-02 12:00:00');
+
+        // Exactly one primary tag (andrewjs18's forum) and at least one secondary: only a secondary tag,
+        // two primaries, or no secondary are refused at save.
+        $secondaryOnly = $this->createSchedule(3, ['authorId' => 10, 'tagIds' => [7]]);
+        $this->assertSame(422, $secondaryOnly->getStatusCode());
+        $this->assertSame('This forum needs exactly 1 primary tag on a new discussion; this schedule has 0.', $this->json($secondaryOnly)['errors'][0]['detail']);
+
+        $twoPrimaries = $this->createSchedule(3, ['authorId' => 10, 'tagIds' => [5, 6]]);
+        $this->assertSame(422, $twoPrimaries->getStatusCode());
+        $this->assertStringContainsString('this schedule has 2.', $this->json($twoPrimaries)['errors'][0]['detail']);
+
+        $this->assertSame(201, $this->createSchedule(3, ['authorId' => 10, 'tagIds' => [5, 7]])->getStatusCode());
+
+        $noSecondary = $this->createSchedule(3, ['authorId' => 10, 'tagIds' => [5]]);
+        $this->assertSame(422, $noSecondary->getStatusCode());
+        $this->assertSame('This forum needs 1 to 3 secondary tags on a new discussion; this schedule has 0.', $this->json($noSecondary)['errors'][0]['detail']);
+
+        // A schedule saved before the rule (or before 1.0.2) fails at run time in words, never core's validator text.
+        $old = $this->schedule(['tag_ids' => '[7]']);
+        $post = $this->send($this->request('POST', "/api/encore-schedules/{$old->id}/post", ['authenticatedAs' => 3]));
+        $this->assertSame(422, $post->getStatusCode());
+        $error = (string) $old->refresh()->last_error;
+        $this->assertSame('This forum needs exactly 1 primary tag on a new discussion; this schedule has 0. Change it in Edit.', $error);
+        $this->assertStringNotContainsString('tag count', $error);
+        $this->assertSame(0, $this->database()->table('discussions')->count());
+    }
+
+    #[Test]
     public function pausing_and_resuming_never_trip_over_the_author(): void
     {
         Carbon::setTestNow('2026-12-02 12:00:00');

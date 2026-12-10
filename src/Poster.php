@@ -141,7 +141,7 @@ class Poster
 
         $tagIds = $schedule->tagIds();
         if (($problem = $this->authors->problem($author, $tagIds)) !== null) {
-            throw new ValidationException(['author' => $problem]);
+            throw new ValidationException(['author' => $problem.' '.$this->translator->trans('ernestdefoe-encore.api.fix_in_edit')]);
         }
 
         $data = ['type' => 'discussions', 'attributes' => ['title' => $title, 'content' => $content]];
@@ -165,6 +165,11 @@ class Poster
 
     private function describe(\Throwable $e): string
     {
+        // Core's own tag rules (a count, say) come back as raw validator text: say what to do instead.
+        if ($e instanceof ValidationException && array_key_exists('tags', $e->getRelationships())) {
+            return $this->translator->trans('ernestdefoe-encore.api.post_tags_refused');
+        }
+
         if ($e instanceof ValidationException) {
             return implode(' ', array_map('strval', array_merge(array_values($e->getAttributes()), array_values($e->getRelationships()))));
         }
