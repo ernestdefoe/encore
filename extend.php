@@ -21,9 +21,11 @@ use ErnestDefoe\Encore\EncoreServiceProvider;
 use ErnestDefoe\Encore\Event\Posted;
 use ErnestDefoe\Encore\Integration\Lock;
 use ErnestDefoe\Encore\Integration\Sticky;
+use ErnestDefoe\Encore\Listener\CheckAuthorsSetting;
 use ErnestDefoe\Encore\Tags\TagsServiceProvider;
 use Flarum\Api\Resource\ForumResource;
 use Flarum\Extend;
+use Flarum\Settings\Event\Saving as SettingsSaving;
 use Illuminate\Console\Scheduling\Event;
 
 return [
@@ -42,6 +44,9 @@ return [
     // String literal, not Runner::KEEP_DAYS_DEFAULT: extend.php must not autoload our classes at boot.
     (new Extend\Settings())
         ->default('ernestdefoe-encore.log_days', 365),
+
+    (new Extend\Event())
+        ->listen(SettingsSaving::class, CheckAuthorsSetting::class),
 
     new Extend\ApiResource(ScheduleResource::class),
     new Extend\ApiResource(RunResource::class),

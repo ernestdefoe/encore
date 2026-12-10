@@ -80,6 +80,27 @@ class SchedulesApiTest extends EncoreTestCase
     }
 
     #[Test]
+    public function the_accounts_setting_takes_mentions_and_refuses_names_that_match_no_account(): void
+    {
+        $this->loadStrings();
+        $save = fn (string $value) => $this->send($this->request('POST', '/api/settings', ['authenticatedAs' => 1, 'json' => ['ernestdefoe-encore.authors' => $value]]));
+
+        // "@forumbot", as typed in a mention, is the bot.
+        $this->assertSame(204, $save('@forumbot')->getStatusCode());
+        $forum = $this->json($this->send($this->request('GET', '/api', ['authenticatedAs' => 3])));
+        $this->assertSame([['id' => 10, 'name' => 'forumbot']], $forum['data']['attributes']['encoreAuthors']);
+
+        // A display name, a typo: refused in words, and the old list stays.
+        $refused = $save('forumbot, Forum Bot');
+        $this->assertSame(422, $refused->getStatusCode());
+        $this->assertStringContainsString('No account has the username: Forum, Bot', $this->json($refused)['errors'][0]['detail']);
+        $this->assertSame('@forumbot', $this->database()->table('settings')->where('key', 'ernestdefoe-encore.authors')->value('value'));
+
+        // Emptying the list is fine.
+        $this->assertSame(204, $save('')->getStatusCode());
+    }
+
+    #[Test]
     public function the_preview_renders_the_next_slot_without_saving(): void
     {
         Carbon::setTestNow('2026-12-02 12:00:00');

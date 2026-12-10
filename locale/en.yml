@@ -4,7 +4,7 @@ ernestdefoe-encore:
       manage: Manage scheduled discussions
     settings:
       authors: Accounts moderators can post as
-      authors_help: Usernames, separated by commas (a bot account, say). Moderators can always post as themselves.
+      authors_help: Usernames (not display names), separated by commas (a bot account, say). Moderators can always post as themselves.
       timezone: Forum timezone
       timezone_help: "The timezone new schedules start in, like America/New_York. Empty: each moderator's own."
       log_days: Keep the run log for (days)
@@ -95,6 +95,7 @@ ernestdefoe-encore:
       save: Save
 
   api:
+    unknown_authors: "No account has the username: {names}. Use the username from the profile URL, not the display name."
     invalid_tags: Choose tags from the list.
     invalid_weekdays: Choose days from the list.
     invalid_timezone: Choose a timezone from the list.
