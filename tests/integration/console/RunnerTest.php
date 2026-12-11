@@ -157,6 +157,80 @@ class RunnerTest extends EncoreTestCase
         $this->assertSame(0, $this->database()->table('discussions')->count());
     }
 
+    /**
+     * Claims cut off mid run, numbered $from to $to: odd ones had started their discussion
+     * (same author and title, a minute after the claim), even ones hadn't.
+     */
+    private function cutOff(int $from, int $to): void
+    {
+        for ($i = $from; $i <= $to; $i++) {
+            $schedule = $this->schedule(['next_run_at' => '2026-12-09 09:00:00', 'run_count' => 4, 'last_discussion_id' => null]);
+            $this->database()->table('encore_runs')->insert([
+                'schedule_id' => $schedule->id, 'slot_key' => '2026-12-05 09:00', 'slot_at' => '2026-12-05 09:00:00',
+                'title' => "Lost $i", 'status' => Run::PENDING, 'created_at' => '2026-12-05 09:00:00',
+            ]);
+            if ($i % 2 === 1) {
+                $this->database()->table('discussions')->insert([
+                    'id' => 1000 + $i, 'title' => "Lost $i", 'slug' => "lost-$i", 'user_id' => 10,
+                    'created_at' => '2026-12-05 09:01:00', 'comment_count' => 1, 'participant_count' => 1,
+                ]);
+            }
+        }
+    }
+
+    /** @return list<string> the queries one tick ran */
+    private function tickCountingQueries(string $now): array
+    {
+        /** @var \Illuminate\Database\Connection $db */
+        $db = $this->app()->getContainer()->make(\Illuminate\Database\ConnectionInterface::class);
+        $db->flushQueryLog();
+        $db->enableQueryLog();
+        try {
+            $this->tick($now);
+        } finally {
+            $queries = array_column($db->getQueryLog(), 'query');
+            $db->disableQueryLog();
+        }
+
+        return $queries;
+    }
+
+    #[Test]
+    public function a_started_discussion_settles_its_cut_off_claim_and_counts_on_the_schedule(): void
+    {
+        $this->loadStrings();
+        $this->cutOff(1, 2);
+
+        $this->tick('2026-12-05 09:30:00');
+
+        $runs = Run::query()->orderBy('id')->get();
+        $this->assertSame([Run::POSTED, Run::FAILED], $runs->pluck('status')->all());
+        $this->assertSame([1001, null], $runs->pluck('discussion_id')->map(fn ($id) => $id === null ? null : (int) $id)->all());
+        $this->assertNotNull($runs[1]->message);
+
+        $schedules = Schedule::query()->orderBy('id')->get();
+        $this->assertSame([5, 4], $schedules->pluck('run_count')->map(fn ($n) => (int) $n)->all());
+        $this->assertSame(1001, (int) $schedules[0]->last_discussion_id);
+        $this->assertSame('2026-12-05 09:01', $schedules[0]->last_run_at?->format('Y-m-d H:i'));
+        $this->assertNull($schedules[1]->last_discussion_id);
+        $this->assertSame(1, $this->database()->table('discussions')->count());
+    }
+
+    #[Test]
+    public function settling_cut_off_claims_costs_the_same_queries_for_1_or_20(): void
+    {
+        $this->loadStrings();
+        // Two claims (one started, one not), then forty (twenty of each).
+        $this->cutOff(1, 2);
+        $small = $this->tickCountingQueries('2026-12-05 09:30:00');
+        $this->cutOff(3, 42);
+        $large = $this->tickCountingQueries('2026-12-05 09:31:00');
+
+        $this->assertSame(21, Run::query()->where('status', Run::POSTED)->count());
+        $this->assertSame(21, Run::query()->where('status', Run::FAILED)->count());
+        $this->assertSame(count($small), count($large), "2 claims: ".count($small)." queries; 42 claims: ".count($large)."\n".implode("\n", $large));
+    }
+
     #[Test]
     public function paused_and_finished_schedules_post_nothing(): void
     {
