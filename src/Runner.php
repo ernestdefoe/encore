@@ -95,7 +95,8 @@ class Runner
      * the claim); otherwise mark the slot failed. Either way it is never posted again.
      *
      * The same few queries however many claims are stale: one for the candidate discussions,
-     * then one write each for the failed claims, the matched claims and their schedules.
+     * then one write each for the failed claims, the matched claims and their schedules. The one
+     * exception is claims sharing an author and title, written one by one (see recordStarted()).
      */
     private function settleInterrupted(CarbonInterface $now): void
     {
@@ -128,8 +129,9 @@ class Runner
 
     /**
      * Claims that turned out to have posted. Every write is relative to the row as it is now, so
-     * a Post now finishing at the same moment is never overwritten: each claim takes its own
-     * discussion by subquery, each schedule counts its claims by increment, and a schedule's last
+     * a Post now finishing at the same moment is never overwritten: a claim takes its own
+     * discussion by subquery (or, when it shares its author and title with another claim, by id
+     * one at a time), each schedule counts its claims by increment, and a schedule's last
      * post only moves forward (Post now may have made a newer one while the claim was stuck).
      *
      * @param Collection<int, Run> $runs
@@ -154,6 +156,9 @@ class Runner
                 ->limit(1);
             Run::query()->whereKey($unique->modelKeys())->update(['status' => Run::POSTED, 'discussion_id' => $own]);
         }
+        // Deliberately one write per claim: a subquery can't tell these apart, and they only happen
+        // when a schedule with a fixed title was cut off more than once. Bounded by the 50 claims
+        // settled per tick, and run by the scheduler, never in a request.
         foreach ($shared as $run) {
             Run::query()->whereKey($run->id)->update(['status' => Run::POSTED, 'discussion_id' => (int) $matched[$run->id]->id]);
         }
