@@ -128,6 +128,40 @@ class SchedulesApiTest extends EncoreTestCase
     }
 
     #[Test]
+    public function a_weekly_title_can_name_the_weeks_last_day_in_the_preview_and_the_post(): void
+    {
+        $this->loadStrings();
+        // Thursday, December 24, 2026 in New York: the next slot is Sunday the 27th, 00:01.
+        Carbon::setTestNow('2026-12-24 17:00:00');
+        $rule = [
+            'title' => 'SOTD {date:D MMMM}-{date+6:D MMMM}',
+            'body' => 'From {date-0} to {date+6}. {date+367} stays.',
+            'frequency' => 'weekly',
+            'weekdays' => [7],
+            'timeOfDay' => '00:01',
+            'timezone' => 'America/New_York',
+            'startsOn' => '2026-12-01',
+        ];
+
+        $preview = $this->send($this->request('POST', '/api/encore-schedules/preview', [
+            'authenticatedAs' => 3,
+            'json' => ['data' => ['attributes' => $rule]],
+        ]));
+        $this->assertSame(200, $preview->getStatusCode(), (string) $preview->getBody());
+        $data = $this->json($preview)['data'];
+        $this->assertSame('SOTD 27 December-2 January', $data['title']);
+        $this->assertSame('From December 27, 2026 to January 2, 2027. {date+367} stays.', strip_tags($data['bodyHtml']));
+
+        $id = $this->json($this->createSchedule(3, $rule + ['tagIds' => [5]]))['data']['id'];
+        $post = $this->send($this->request('POST', "/api/encore-schedules/$id/post", ['authenticatedAs' => 3]));
+        $this->assertSame(200, $post->getStatusCode(), (string) $post->getBody());
+        $discussion = $this->database()->table('discussions')->where('id', $this->json($post)['data']['discussionId'])->first();
+        $this->assertNotNull($discussion);
+        // Post now uses this minute (Thursday the 24th) as its date.
+        $this->assertSame('SOTD 24 December-30 December', $discussion->title);
+    }
+
+    #[Test]
     public function post_now_posts_as_the_author_once_a_minute_without_moving_the_schedule(): void
     {
         $this->loadStrings();

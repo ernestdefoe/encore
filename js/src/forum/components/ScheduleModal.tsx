@@ -150,6 +150,7 @@ export default class ScheduleModal extends FormModal<Attrs> {
           <p className="helpText">
             {t('ernestdefoe-encore.forum.modal.placeholders_help', {
               list: '{date} {weekday} {day} {month} {year} {week} {time} {count} {date:MMM D}',
+              offset: '{date+6:D MMMM}',
             })}
           </p>
         </div>
