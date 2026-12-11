@@ -61,7 +61,8 @@ class Recurrence
 
     /**
      * The newest slot at or before $now, starting from the schedule's due slot, and how many older
-     * slots were passed over to reach it (the scheduler was down). Null when no slot fell in the
+     * slots were passed over to reach it (the scheduler was down): those of the last
+     * CATCH_UP_DAYS, with everything before that counted as one. Null when no slot fell in the
      * last CATCH_UP_DAYS: a schedule that slept longer posts nothing for that time.
      *
      * @return array{0: CarbonImmutable, 1: int}|null

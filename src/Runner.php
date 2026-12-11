@@ -16,7 +16,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * One scheduler tick: posts every slot that has come due.
  *
  * Catch-up: when the scheduler was down and a schedule passed several slots, only the newest one
- * is posted; the run log records how many were skipped.
+ * is posted; the run log records how many were skipped, counting at most the last year
+ * (Recurrence::CATCH_UP_DAYS), with anything older as one.
  */
 class Runner
 {
@@ -62,6 +63,7 @@ class Runner
             $latest = $this->recurrence->latestDue($schedule, $now);
             if ($latest === null) {
                 // Nothing in the last year to catch up on: move on to the next slot after now.
+                $this->log->info('[encore] schedule '.$schedule->id.' had no slot in the last '.Recurrence::CATCH_UP_DAYS.' days; moving on without posting');
                 $schedule->next_run_at = $this->recurrence->next($schedule, $now);
                 $schedule->save();
 
@@ -78,9 +80,9 @@ class Runner
                 $runs[] = $run;
             }
 
-            // Whoever posted the slot, the next one is after it and after now.
+            // Whoever posted the slot (never later than now), the next one is after now.
             $schedule->refresh();
-            $schedule->next_run_at = $this->recurrence->next($schedule, $slot->greaterThan($now) ? $slot : $now);
+            $schedule->next_run_at = $this->recurrence->next($schedule, $now);
             $schedule->save();
         }
 
@@ -137,14 +139,24 @@ class Runner
     {
         $discussionIds = array_map(fn (Discussion $d): int => (int) $d->id, array_values($matched));
 
-        // The matched discussion with this claim's title, by this claim's schedule's author.
-        $own = Discussion::query()->select('id')
-            ->whereIn('id', $discussionIds)
-            ->whereColumn('discussions.title', 'encore_runs.title')
-            ->where('user_id', Schedule::query()->select('author_id')->whereColumn('encore_schedules.id', 'encore_runs.schedule_id'))
-            ->orderBy('id')
-            ->limit(1);
-        Run::query()->whereKey($runs->modelKeys())->update(['status' => Run::POSTED, 'discussion_id' => $own]);
+        // Most claims are the only one with their author and title: each takes its discussion by
+        // subquery, in one write. Claims sharing both (a fixed title) keep their own pairing, one by one.
+        $key = fn (Run $run): string => $run->schedule?->author_id.'|'.$run->title;
+        $sizes = $runs->countBy($key);
+        $shared = $runs->filter(fn (Run $run): bool => $sizes[$key($run)] > 1);
+        $unique = $runs->diffKeys($shared);
+
+        if ($unique->isNotEmpty()) {
+            $own = Discussion::query()->select('id')
+                ->whereIn('id', $unique->map(fn (Run $run): int => (int) $matched[$run->id]->id)->values()->all())
+                ->whereColumn('discussions.title', 'encore_runs.title')
+                ->where('user_id', Schedule::query()->select('author_id')->whereColumn('encore_schedules.id', 'encore_runs.schedule_id'))
+                ->limit(1);
+            Run::query()->whereKey($unique->modelKeys())->update(['status' => Run::POSTED, 'discussion_id' => $own]);
+        }
+        foreach ($shared as $run) {
+            Run::query()->whereKey($run->id)->update(['status' => Run::POSTED, 'discussion_id' => (int) $matched[$run->id]->id]);
+        }
 
         // Schedules grouped by how many of their claims posted (almost always 1): one increment each.
         $perSchedule = $runs->countBy(fn (Run $run): int => $run->schedule_id);

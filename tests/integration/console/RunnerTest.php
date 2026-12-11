@@ -240,6 +240,28 @@ class RunnerTest extends EncoreTestCase
     }
 
     #[Test]
+    public function claims_with_the_same_author_and_title_keep_their_own_discussions(): void
+    {
+        $this->loadStrings();
+        foreach ([1, 2] as $i) {
+            $schedule = $this->schedule(['title' => 'SOTD', 'next_run_at' => '2026-12-09 09:00:00', 'last_discussion_id' => null]);
+            $this->database()->table('encore_runs')->insert([
+                'schedule_id' => $schedule->id, 'slot_key' => '2026-12-05 09:00', 'slot_at' => '2026-12-05 09:00:00',
+                'title' => 'SOTD', 'status' => Run::PENDING, 'created_at' => '2026-12-05 09:00:00',
+            ]);
+            $this->database()->table('discussions')->insert([
+                'id' => 3000 + $i, 'title' => 'SOTD', 'slug' => "sotd-$i", 'user_id' => 10,
+                'created_at' => "2026-12-05 09:0$i:00", 'comment_count' => 1, 'participant_count' => 1,
+            ]);
+        }
+
+        $this->tick('2026-12-05 09:30:00');
+
+        $this->assertSame([3001, 3002], Run::query()->orderBy('id')->pluck('discussion_id')->map(fn ($id) => (int) $id)->all());
+        $this->assertSame([3001, 3002], Schedule::query()->orderBy('id')->pluck('last_discussion_id')->map(fn ($id) => (int) $id)->all());
+    }
+
+    #[Test]
     public function settling_cut_off_claims_costs_the_same_queries_for_1_or_20(): void
     {
         $this->loadStrings();
