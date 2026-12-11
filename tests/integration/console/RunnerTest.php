@@ -218,6 +218,28 @@ class RunnerTest extends EncoreTestCase
     }
 
     #[Test]
+    public function a_settled_claim_never_moves_the_schedules_last_post_back(): void
+    {
+        $this->loadStrings();
+        $this->cutOff(1, 1);
+        // While the claim was stuck, Post now made a newer discussion for the same schedule.
+        $this->database()->table('discussions')->insert([
+            'id' => 2000, 'title' => 'Posted by hand', 'slug' => 'posted-by-hand', 'user_id' => 10,
+            'created_at' => '2026-12-05 09:05:00', 'comment_count' => 1, 'participant_count' => 1,
+        ]);
+        $id = (int) Schedule::query()->value('id');
+        Schedule::query()->whereKey($id)->update(['run_count' => 5, 'last_discussion_id' => 2000, 'last_run_at' => '2026-12-05 09:05:00']);
+
+        $this->tick('2026-12-05 09:30:00');
+
+        $this->assertSame(1001, (int) Run::query()->value('discussion_id'));
+        $schedule = Schedule::query()->findOrFail($id);
+        $this->assertSame(6, $schedule->run_count);
+        $this->assertSame(2000, $schedule->last_discussion_id);
+        $this->assertSame('2026-12-05 09:05', $schedule->last_run_at?->format('Y-m-d H:i'));
+    }
+
+    #[Test]
     public function settling_cut_off_claims_costs_the_same_queries_for_1_or_20(): void
     {
         $this->loadStrings();
