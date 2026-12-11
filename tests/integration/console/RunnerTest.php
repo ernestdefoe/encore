@@ -185,6 +185,7 @@ class RunnerTest extends EncoreTestCase
         $db = $this->app()->getContainer()->make(\Illuminate\Database\ConnectionInterface::class);
         $db->flushQueryLog();
         $db->enableQueryLog();
+
         try {
             $this->tick($now);
         } finally {
@@ -228,7 +229,7 @@ class RunnerTest extends EncoreTestCase
 
         $this->assertSame(21, Run::query()->where('status', Run::POSTED)->count());
         $this->assertSame(21, Run::query()->where('status', Run::FAILED)->count());
-        $this->assertSame(count($small), count($large), "2 claims: ".count($small)." queries; 42 claims: ".count($large)."\n".implode("\n", $large));
+        $this->assertSame(count($small), count($large), '2 claims: '.count($small).' queries; 42 claims: '.count($large)."\n".implode("\n", $large));
     }
 
     #[Test]
