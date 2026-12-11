@@ -62,6 +62,30 @@ class RunnerTest extends EncoreTestCase
     }
 
     #[Test]
+    public function a_weekly_title_names_the_weeks_first_and_last_day_when_the_scheduler_posts_it(): void
+    {
+        // Andrew's schedule: Mondays 00:01 New York, "SOTD {date:D MMMM}-{date+6:D MMMM}".
+        $schedule = $this->schedule([
+            'title' => 'SOTD {date:D MMMM}-{date+6:D MMMM}',
+            'frequency' => 'weekly',
+            'weekdays' => '1',
+            'time_of_day' => '00:01',
+            'timezone' => 'America/New_York',
+            'next_run_at' => '2026-12-14 05:01:00',
+        ]);
+
+        $this->tick('2026-12-14 05:01:00');
+        $this->assertSame('2026-12-21 05:01', $schedule->fresh()?->next_run_at?->format('Y-m-d H:i'));
+        $this->tick('2026-12-21 05:01:00');
+        $this->tick('2026-12-28 05:01:00');
+
+        $this->assertSame(
+            ['SOTD 14 December-20 December', 'SOTD 21 December-27 December', 'SOTD 28 December-3 January'],
+            $this->database()->table('discussions')->orderBy('id')->pluck('title')->all()
+        );
+    }
+
+    #[Test]
     public function a_slot_another_run_already_claimed_is_not_posted_again(): void
     {
         $schedule = $this->schedule();
