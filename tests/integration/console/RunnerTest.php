@@ -255,6 +255,17 @@ class RunnerTest extends EncoreTestCase
     }
 
     #[Test]
+    public function a_schedule_with_nothing_in_the_last_year_moves_on_without_posting(): void
+    {
+        $schedule = $this->schedule(['next_run_at' => '2024-01-01 09:00:00', 'starts_on' => '2024-01-01', 'ends_on' => '2024-06-01']);
+
+        $this->tick('2026-12-05 09:00:00');
+
+        $this->assertSame(0, $this->database()->table('discussions')->count());
+        $this->assertNull($schedule->fresh()?->next_run_at);
+    }
+
+    #[Test]
     public function paused_and_finished_schedules_post_nothing(): void
     {
         $this->schedule(['is_paused' => true]);

@@ -16,6 +16,9 @@ class Recurrence
     /** Far enough ahead for the longest gap between slots: a 365-day interval, a 31st of the month. */
     private const SEARCH_DAYS = 800;
 
+    /** How far back a schedule that slept catches up: more than the longest interval. */
+    public const CATCH_UP_DAYS = Schedule::INTERVAL_MAX + 1;
+
     /** The first slot strictly after $after, or null when the schedule has nothing left to post. */
     public function next(Schedule $schedule, CarbonInterface $after): ?CarbonImmutable
     {
@@ -58,7 +61,8 @@ class Recurrence
 
     /**
      * The newest slot at or before $now, starting from the schedule's due slot, and how many older
-     * slots were passed over to reach it (the scheduler was down). Null when nothing is due.
+     * slots were passed over to reach it (the scheduler was down). Null when no slot fell in the
+     * last CATCH_UP_DAYS: a schedule that slept longer posts nothing for that time.
      *
      * @return array{0: CarbonImmutable, 1: int}|null
      */
@@ -71,8 +75,18 @@ class Recurrence
         $slot = CarbonImmutable::instance($schedule->next_run_at)->utc();
         $missed = 0;
 
-        // A cap, so a schedule that slept for years cannot keep one run busy.
-        for ($i = 0; $i < 5000; $i++) {
+        // Long asleep: start from the first slot of the last year (longer than the longest
+        // interval), so the walk below is at most a year of daily slots.
+        $floor = CarbonImmutable::instance($now)->utc()->subDays(self::CATCH_UP_DAYS);
+        if ($slot->lessThan($floor)) {
+            $slot = $this->next($schedule, $floor);
+            if ($slot === null || $slot->greaterThan($now)) {
+                return null;
+            }
+            $missed = 1;
+        }
+
+        for ($i = 0; $i <= self::CATCH_UP_DAYS; $i++) {
             $following = $this->next($schedule, $slot);
             if ($following === null || $following->greaterThan($now)) {
                 break;

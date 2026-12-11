@@ -61,6 +61,10 @@ class Runner
         foreach ($due as $schedule) {
             $latest = $this->recurrence->latestDue($schedule, $now);
             if ($latest === null) {
+                // Nothing in the last year to catch up on: move on to the next slot after now.
+                $schedule->next_run_at = $this->recurrence->next($schedule, $now);
+                $schedule->save();
+
                 continue;
             }
             [$slot, $missed] = $latest;
@@ -114,55 +118,52 @@ class Runner
                     'message' => $this->translator->trans('ernestdefoe-encore.api.interrupted'),
                 ]);
             }
-            if ($matched === []) {
-                return;
-            }
-
-            // Each matched claim has its own discussion: one upsert of the rows as loaded, changed.
-            $runs = $stale->filter(fn (Run $run): bool => isset($matched[$run->id]));
-            Run::query()->toBase()->upsert(
-                $runs->map(fn (Run $run): array => ['status' => Run::POSTED, 'discussion_id' => (int) $matched[$run->id]->id] + $run->getRawOriginal())->values()->all(),
-                ['id'],
-                ['status', 'discussion_id']
-            );
-
-            $schedules = $this->settledSchedules($runs, $matched);
-            if ($schedules !== []) {
-                Schedule::query()->toBase()->upsert($schedules, ['id'], ['run_count', 'last_discussion_id', 'last_run_at', 'updated_at']);
+            if ($matched !== []) {
+                $this->recordStarted($stale->filter(fn (Run $run): bool => isset($matched[$run->id])), $matched);
             }
         });
     }
 
     /**
-     * The schedules of claims that turned out to have posted, as rows: each counts the posts it
-     * hadn't counted yet, and its last post moves forward only, never back to an older thread
-     * (Post now may have made a newer one while the claim was stuck).
+     * Claims that turned out to have posted. Every write is relative to the row as it is now, so
+     * a Post now finishing at the same moment is never overwritten: each claim takes its own
+     * discussion by subquery, each schedule counts its claims by increment, and a schedule's last
+     * post only moves forward (Post now may have made a newer one while the claim was stuck).
      *
      * @param Collection<int, Run> $runs
      * @param array<int, Discussion> $matched
-     * @return list<array<string, mixed>>
      */
-    private function settledSchedules(Collection $runs, array $matched): array
+    private function recordStarted(Collection $runs, array $matched): void
     {
-        $rows = [];
-        foreach ($runs as $run) {
-            $schedule = $run->schedule;
-            $discussion = $matched[$run->id];
-            if ($schedule === null || $schedule->last_discussion_id === (int) $discussion->id) {
-                continue;
-            }
-            // Later claims of the same schedule build on the row the earlier ones changed.
-            $schedule->run_count++;
-            if ((int) $discussion->id > (int) $schedule->last_discussion_id) {
-                $schedule->last_discussion_id = (int) $discussion->id;
-                $schedule->last_run_at = $discussion->created_at;
-            }
-            $schedule->updated_at = Carbon::now();
-            $rows[$schedule->id] = $schedule;
+        $discussionIds = array_map(fn (Discussion $d): int => (int) $d->id, array_values($matched));
+
+        // The matched discussion with this claim's title, by this claim's schedule's author.
+        $own = Discussion::query()->select('id')
+            ->whereIn('id', $discussionIds)
+            ->whereColumn('discussions.title', 'encore_runs.title')
+            ->where('user_id', Schedule::query()->select('author_id')->whereColumn('encore_schedules.id', 'encore_runs.schedule_id'))
+            ->orderBy('id')
+            ->limit(1);
+        Run::query()->whereKey($runs->modelKeys())->update(['status' => Run::POSTED, 'discussion_id' => $own]);
+
+        // Schedules grouped by how many of their claims posted (almost always 1): one increment each.
+        $perSchedule = $runs->countBy(fn (Run $run): int => $run->schedule_id);
+        foreach ($perSchedule->groupBy(fn (int $count): int => $count, true) as $count => $group) {
+            Schedule::query()->whereKey($group->keys()->all())->increment('run_count', (int) $count);
         }
 
-        // Attribute values as the database takes them (dates formatted, casts undone).
-        return array_values(array_map(fn (Schedule $schedule): array => $schedule->getAttributes(), $rows));
+        $scheduleIds = $perSchedule->keys()->all();
+        $newest = Run::query()->select('discussion_id')
+            ->whereIn('id', $runs->modelKeys())
+            ->whereColumn('encore_runs.schedule_id', 'encore_schedules.id')
+            ->orderByDesc('discussion_id')
+            ->limit(1);
+        Schedule::query()->whereKey($scheduleIds)
+            ->where(fn ($q) => $q->whereNull('last_discussion_id')->orWhere('last_discussion_id', '<', $newest))
+            ->update(['last_discussion_id' => $newest]);
+        Schedule::query()->whereKey($scheduleIds)->whereIn('last_discussion_id', $discussionIds)->update([
+            'last_run_at' => Discussion::query()->select('created_at')->whereColumn('discussions.id', 'encore_schedules.last_discussion_id'),
+        ]);
     }
 
     /**

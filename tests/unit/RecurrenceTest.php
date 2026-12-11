@@ -118,6 +118,31 @@ class RecurrenceTest extends TestCase
     }
 
     #[Test]
+    public function a_schedule_asleep_for_years_catches_up_from_the_last_year_only(): void
+    {
+        $recurrence = new Recurrence();
+        $now = CarbonImmutable::parse('2031-06-15 10:00', 'UTC');
+
+        // Five years of daily slots missed: a year's walk at most, not five.
+        $daily = $this->schedule(['starts_on' => '2026-01-01', 'next_run_at' => '2026-01-01 09:00:00']);
+        $started = hrtime(true);
+        $due = $recurrence->latestDue($daily, $now);
+        $this->assertLessThan(1.0, (hrtime(true) - $started) / 1e9);
+        $this->assertNotNull($due);
+        $this->assertSame('2031-06-15 09:00', $due[0]->format('Y-m-d H:i'));
+        // The jump counts as one missed slot; then a year of daily ones.
+        $this->assertSame(Recurrence::CATCH_UP_DAYS, $due[1]);
+
+        // A yearly-ish interval still finds its slot inside the window.
+        $interval = $this->schedule(['frequency' => 'interval', 'interval_days' => 365, 'starts_on' => '2026-01-01', 'next_run_at' => '2026-01-01 09:00:00']);
+        $this->assertNotNull($recurrence->latestDue($interval, $now));
+
+        // Nothing in the last year (it ended long ago): nothing to post.
+        $ended = $this->schedule(['starts_on' => '2026-01-01', 'ends_on' => '2027-01-01', 'next_run_at' => '2026-01-01 09:00:00']);
+        $this->assertNull($recurrence->latestDue($ended, $now));
+    }
+
+    #[Test]
     public function placeholders_render_in_the_schedules_timezone_and_the_forums_language(): void
     {
         $schedule = $this->schedule(['timezone' => 'America/New_York']);
