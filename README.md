@@ -27,11 +27,11 @@ A [Flarum 2](https://flarum.org) extension: discussions that post themselves on 
 
 ```sh
 composer require ernestdefoe/encore
-php flarum migrate
+php flarum extension:enable ernestdefoe-encore
 php flarum cache:clear
 ```
 
-Then enable it in your admin panel under Extensions. Posts go out from Flarum's scheduler, so the server needs its cron entry:
+Enabling runs Encore's migrations; you can enable it in the admin panel under Extensions instead of with the command. Posts go out from Flarum's scheduler, so the server needs its cron entry:
 
 ```
 * * * * * cd /path/to/flarum && php flarum schedule:run >> /dev/null 2>&1
@@ -51,7 +51,7 @@ php flarum cache:clear
 
 - **Accounts moderators can post as**: usernames (a bot account, say). Moderators can always post as themselves.
 - **Forum timezone**: the timezone new schedules start in. Empty: each moderator's own.
-- **Keep the run log for**: how many days of run log to keep (365 by default, 7 to 3650).
+- **Keep the run log for (days)**: how many days of run log to keep (365 by default, 7 to 3650).
 - **Permissions**: who can manage schedules ("Manage scheduled discussions", Moderators by default), on the Permissions page. The account a schedule posts as needs permission to start discussions in its tags.
 
 ## Links
